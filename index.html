@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verkehrsdoktor – Autobahn-Trainingsspiel</title>
+<meta name="description" content="Interaktives Autobahn-Training: beobachten, entscheiden, Konsequenzen erleben.">
+<style>
+:root{color-scheme:dark;--bg:#070a12;--panel:rgba(13,18,30,.84);--panel2:#101827;--line:rgba(255,255,255,.13);--text:#f2f5fa;--muted:#a7b3c6;--blue:#0b4db3;--blue2:#1a6fe0;--amber:#ffb200;--green:#2ecc71;--red:#ff4b3e;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 500px at 80% -10%,#1d2c4d 0,transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+a{color:#8fc0ff}button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+nav{position:sticky;top:0;z-index:60;background:rgba(7,10,18,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:14px;min-height:58px;flex-wrap:wrap;padding:6px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;color:var(--text);text-decoration:none}
+.logo-badge{width:36px;height:36px;border-radius:50%;background:#fff;color:#111;border:5px solid #d81a1a;display:grid;place-items:center;font-size:11px;font-weight:900}
+.logo em{font-style:normal;color:var(--amber)}
+.nav-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.nav-links a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center}
+.nav-links a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.hero{padding:26px 0 8px}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.08;margin:0 0 10px;max-width:820px}
+.hero h1 .hl{color:var(--amber)}
+.hero p.lead{color:var(--muted);font-size:clamp(15px,2.4vw,18px);max-width:760px;margin:0 0 18px}
+.stage-shell{position:relative;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#1a2332;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#stage{position:relative;height:min(74vh,640px);min-height:460px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 46%,rgba(0,0,0,.5) 100%)}
+.hud{position:absolute;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);padding:10px 12px}
+.hud-top{top:12px;left:12px;max-width:min(440px,calc(100% - 112px))}
+.hud-top .mod{font-weight:800;font-size:14px}
+.hud-stats{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:3px}
+.hud-stats b{color:#fff;font-size:14px}
+.dots{display:flex;gap:5px;margin-top:7px;align-items:center;font-size:11px;color:var(--muted)}
+.dot{width:11px;height:11px;border-radius:50%;border:2px solid rgba(255,255,255,.45)}
+.dot.done{background:var(--green);border-color:var(--green)}
+.dot.bad{background:var(--red);border-color:var(--red)}
+.dot.now{border-color:var(--amber);background:rgba(255,178,0,.35)}
+.limit{position:absolute;top:14px;right:14px;z-index:6;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dcdcdc);border:8px solid #d81a1a;color:#0b0b0b;display:grid;place-items:center;font-weight:900;font-size:21px;box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 26px rgba(255,60,40,.35)}
+.hud-bottom{left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 14px}
+.speed{font-family:ui-monospace,Menlo,monospace;font-size:30px;font-weight:800;color:var(--amber);line-height:1}
+.speed small{font-size:11px;color:var(--muted);font-family:inherit}
+.blinkers{display:flex;gap:8px;background:rgba(0,0,0,.35);padding:7px 10px;border-radius:9px}
+.blink{font-size:20px;color:#4d4528;line-height:1}
+.blink.on{color:var(--amber);text-shadow:0 0 12px rgba(255,178,0,.9)}
+.lanechips{display:flex;gap:6px}
+.lanechip{font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:6px 9px;border-radius:7px;background:rgba(0,0,0,.55);color:#9aa7ba}
+.lanechip.aktiv{background:rgba(39,174,96,.92);color:#fff}
+.distbox{flex:1 1 150px;min-width:140px}
+.distbox label{font-size:11px;color:var(--muted);display:block}
+.distbar{position:relative;height:8px;background:rgba(0,0,0,.6);border-radius:5px;margin-top:3px}
+.distfill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--green);width:60%}
+.distsoll{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;left:55%}
+.statusline{flex:1 1 100%;font-size:13px;color:#cfe3d4;font-weight:600}
+.overlay{position:absolute;inset:0;z-index:10;display:none;align-items:flex-end;justify-content:center;padding:14px 14px 118px;background:linear-gradient(to top,rgba(4,6,12,.72),rgba(4,6,12,.1) 60%)}
+.overlay.show{display:flex}
+#startOverlay{justify-content:flex-start}#startOverlay .card{max-width:540px}
+.card{background:rgba(10,15,26,.93);border:1px solid rgba(255,255,255,.18);border-radius:18px;backdrop-filter:blur(16px);padding:20px;max-width:640px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:100%;overflow:auto}
+.card h2{margin:0 0 8px;font-size:clamp(20px,3.4vw,27px);line-height:1.15}
+.card p{color:var(--muted);margin:0 0 14px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 20px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:linear-gradient(to bottom,#2ecc71,#1f9d55);color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.btn.blue{background:linear-gradient(to bottom,var(--blue2),var(--blue))}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--text)}
+.btn.amber{background:linear-gradient(to bottom,#ffc233,#e09a00);color:#1a1200}
+.options{display:grid;gap:10px;margin-top:6px}
+.opt{text-align:left;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);color:var(--text);border-radius:13px;padding:14px 16px;font-size:15.5px;font-weight:600;min-height:52px;display:flex;gap:12px;align-items:center;width:100%}
+.opt:hover{border-color:var(--amber);background:rgba(255,178,0,.09)}
+.opt .letter{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-size:13px;font-weight:900}
+.toast{position:absolute;z-index:9;top:15%;left:50%;transform:translateX(-50%);background:rgba(10,15,26,.93);border:1px solid var(--line);border-radius:12px;padding:11px 18px;font-weight:800;font-size:15px;display:none;max-width:92%;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.5)}
+.toast.show{display:block}.toast.good{color:#8dffb0}.toast.bad{color:#ff9a8f}
+.controls{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 4px}
+.ctl{min-height:44px;padding:9px 16px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700;font-size:14px}
+.ctl:hover{background:#18253c}
+.ctl.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d);color:#111;border-color:transparent}
+section{padding:44px 0 6px}
+section h2{font-size:clamp(24px,4vw,34px);margin:0 0 8px}
+section .sub{color:var(--muted);max-width:720px;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.mod-card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:8px}
+.mod-card h3{margin:0;font-size:17px}
+.mod-card p{color:var(--muted);font-size:14px;margin:0;flex:1}
+.tag{align-self:flex-start;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:rgba(46,204,113,.16);color:#7de8a8}
+.tag.premium{background:rgba(255,178,0,.16);color:#ffce54}
+.tag.unlocked{background:rgba(26,111,224,.2);color:#8fc0ff}
+.price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;max-width:760px}
+.price-card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.price-card.featured{border-color:var(--amber)}
+.price{font-size:38px;font-weight:900;margin:6px 0}
+.price small{font-size:14px;color:var(--muted);font-weight:600}
+.price-card ul{color:var(--muted);padding-left:18px;margin:10px 0 16px;font-size:14.5px}
+.b2b{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+@media(max-width:820px){.b2b{grid-template-columns:1fr}}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.feat div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:15px}
+.feat b{display:block;margin-bottom:4px}.feat span{color:var(--muted);font-size:14px}
+form.panel{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:grid;gap:12px}
+form.panel label{font-size:13px;font-weight:700;color:var(--muted);display:grid;gap:5px}
+form.panel input,form.panel textarea,form.panel select{background:#0a101d;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:inherit;min-height:46px;width:100%}
+.note{font-size:13px;color:var(--muted)}
+details{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:4px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700;padding:13px 0;min-height:44px}
+details p{color:var(--muted);margin:0 0 14px}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:26px 0 calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));color:var(--muted);font-size:13.5px}
+footer .links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+footer button{background:none;border:0;color:#8fc0ff;font-weight:700;padding:10px 8px;min-height:40px}
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,10,.72);backdrop-filter:blur(6px)}
+.modal.show{display:flex}
+.modal .card{max-height:90vh}
+.modal .close{float:right;background:rgba(255,255,255,.09);border:1px solid var(--line);color:#fff;width:42px;height:42px;border-radius:11px;font-size:17px}
+.eval-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.eval-grid div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:12px}
+.eval-grid b{display:block;font-size:19px}.eval-grid span{font-size:12px;color:var(--muted)}
+@media(max-width:640px){#stage{min-height:540px;height:min(80vh,620px)}.hud-top{max-width:calc(100% - 100px);padding:8px 10px}.limit{width:52px;height:52px;font-size:17px;border-width:6px}.lanechips{display:none}.speed{font-size:24px}.nav-links a{padding:9px 8px;font-size:13px}.overlay{padding-bottom:132px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ===== v2: Spielerwagen-Sichtbarkeit, Neon-Glas-HUD, mobile-first ===== */
+.hero h1 .hl{background:linear-gradient(92deg,#ffd34d,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stage-shell{border-color:rgba(120,190,255,.35);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(80,160,255,.12),0 0 44px rgba(20,90,200,.22)}
+#stage{height:min(76vh,660px);min-height:500px}
+.hud{background:linear-gradient(155deg,rgba(20,32,54,.88),rgba(8,13,24,.86));border-color:rgba(130,200,255,.32);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
+.hud-bottom{padding:9px 14px}
+.speed{background:radial-gradient(circle at 50% 38%,#22365c,#0a1222 72%);border:2px solid rgba(255,178,0,.55);border-radius:14px;padding:7px 12px 5px;min-width:104px;text-align:center;box-shadow:0 0 18px rgba(255,178,0,.22),inset 0 0 14px rgba(0,0,0,.6)}
+.blinkers{border:1px solid rgba(255,255,255,.12)}
+.overlay{align-items:flex-start;padding:112px 14px 116px;background:linear-gradient(to bottom,rgba(4,6,12,.28),rgba(4,6,12,0) 42%,rgba(4,6,12,.18))}
+.card{background:linear-gradient(160deg,rgba(16,26,46,.92),rgba(7,11,20,.9));border-color:rgba(140,205,255,.35);border-radius:20px;box-shadow:0 26px 64px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14);animation:cardIn .38s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes cardIn{from{opacity:0;transform:translateY(-14px) scale(.985)}to{opacity:1;transform:none}}
+#startOverlay .card{max-width:520px}
+#startOverlay .btn{width:100%;margin-top:9px}
+.car-hint{border:1px solid rgba(255,178,0,.5);background:rgba(255,178,0,.1);border-radius:11px;padding:8px 11px;color:#ffe1a0!important;font-size:14px}
+.btn{min-height:52px;border-radius:14px}
+#btnStartBig{font-size:18px!important;box-shadow:0 10px 30px rgba(46,204,113,.45),0 0 24px rgba(46,204,113,.35);animation:pulseGlow 1.9s ease-in-out infinite}
+@keyframes pulseGlow{0%,100%{box-shadow:0 10px 28px rgba(46,204,113,.4),0 0 14px rgba(46,204,113,.25)}50%{box-shadow:0 12px 34px rgba(46,204,113,.55),0 0 34px rgba(46,204,113,.5)}}
+.opt{min-height:56px;font-size:16px;border-radius:15px}
+.opt:active{transform:scale(.99)}
+.ctl{min-height:48px;padding:10px 17px;border-radius:13px}
+.mod-card,.price-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.mod-card:hover,.price-card:hover{transform:translateY(-3px);border-color:rgba(255,178,0,.55);box-shadow:0 16px 38px rgba(0,0,0,.45)}
+.price-card.featured{box-shadow:0 0 0 1px rgba(255,178,0,.35),0 18px 44px rgba(0,0,0,.45)}
+.toast{top:118px}
+@media(max-width:640px){
+ #stage{height:min(88vh,700px);min-height:600px}
+ .hud-top{top:8px;left:8px;max-width:calc(100% - 84px);padding:8px 10px}
+ .hud-top .mod{font-size:13px}
+ .hud-stats{gap:7px;font-size:11px}.hud-stats b{font-size:12.5px}
+ .dots{margin-top:4px}
+ .limit{width:50px;height:50px;font-size:16px;border-width:6px;top:8px;right:8px}
+ .hud-bottom{left:8px;right:8px;bottom:8px;gap:8px;padding:8px 10px}
+ .speed{font-size:23px;min-width:88px;padding:5px 9px 3px}
+ .distbox{flex:1 1 118px;min-width:112px}
+ .statusline{font-size:12px;line-height:1.35}
+ .overlay{padding:124px 10px 112px}
+ .card{padding:16px;border-radius:18px}
+ .card h2{font-size:22px}.card p{font-size:14.5px;margin-bottom:10px}
+ .kicker{font-size:11px}
+ .opt{padding:12px 13px;font-size:15.5px;min-height:54px}
+ .toast{top:126px;font-size:13.5px}
+ .controls{gap:7px}.ctl{flex:1 1 30%;padding:10px 8px}
+}
+@media(prefers-reduced-motion:reduce){.card,#btnStartBig{animation:none}.mod-card,.price-card{transition:none}}
+
+/* ===== v3: Handy – Auto schon im Startzustand ohne Scrollen sichtbar ===== */
+@media(max-width:640px){
+ .nav-in{min-height:0;padding:4px 0;gap:2px 10px}
+ .logo{font-size:18px}.logo-badge{width:31px;height:31px;border-width:4px}
+ .nav-links{margin-left:0}.nav-links a{padding:6px 7px;font-size:12.5px;min-height:34px}
+ .hero{padding:14px 0 4px}
+ .hero h1{font-size:27px;margin-bottom:6px}
+ .hero p.lead{font-size:14.5px;line-height:1.42;margin-bottom:12px}
+ #stage{height:min(84vh,650px);min-height:580px}
+ .overlay{padding:108px 10px 104px}
+ #startOverlay .card p:not(.car-hint){display:none}
+ #startOverlay .card h2{font-size:21px}
+ .car-hint{font-size:13.5px;padding:7px 10px}
+ #btnStartBig{font-size:16.5px!important;padding:12px 14px}
+ #startOverlay .btn{min-height:50px}
+ #quizOverlay .card h2{font-size:20px;margin-bottom:4px}
+ #quizOverlay .card p{font-size:14.5px;margin-bottom:8px}
+ #quizOverlay .options{gap:8px}
+ #quizOverlay .opt{min-height:52px;padding:10px 12px;font-size:15px}
+ #resultOverlay .card{max-height:calc(100% - 150px)}
+ .eval-grid{gap:8px;margin:10px 0}.eval-grid div{padding:9px}
+}
+
+/* ===== v4: Quiz/Ergebnis kompakt, Auto + Polizei bleiben sichtbar ===== */
+@media(max-width:640px){
+ .overlay{padding-top:100px}
+ #quizOverlay .opt{min-height:48px;padding:8px 11px}
+ #resultOverlay .card{max-height:calc(100% - 118px);padding:14px 15px}
+ #resultOverlay .card h2{font-size:20px;margin-bottom:5px}
+ #resultOverlay .card p{font-size:13.5px;margin-bottom:8px}
+ #resultOverlay .card .note{display:none}
+ #resultOverlay .eval-grid{grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+ #resultOverlay .eval-grid div{padding:7px 6px;border-radius:9px}
+ #resultOverlay .eval-grid b{font-size:14.5px}
+ #resultOverlay .eval-grid span{font-size:9.5px;line-height:1.25;display:block}
+ #resultOverlay .btn{min-height:46px;padding:9px 14px;font-size:14px}
+}
+
+/* ===== v5: Ergebniskarte vollständig, ohne verdeckte Überschrift ===== */
+@media(max-width:640px){
+ #resultOverlay .card{max-height:100%}
+ #resultOverlay .conv-text{display:none}
+ #quizOverlay .card{padding:14px 15px}
+ #quizOverlay .opt{min-height:46px}
+}
+
+@media(min-width:641px){.overlay{padding-top:128px}}
+
+/* ===== v6: ruhiger, kleiner Wagen, schlankes HUD ===== */
+.hud-top{padding:7px 11px}
+.hud-top .mod{font-size:12px;color:var(--muted);font-weight:700}
+.hud-stats span:nth-child(2),.hud-stats span:nth-child(3),.hud-stats span:nth-child(4){display:none}
+.hud-stats{margin-top:1px}
+.dots{margin-top:4px}
+.limit{width:46px;height:46px;font-size:15px;border-width:5px;opacity:.92}
+.hud-bottom{left:12px;right:auto;bottom:12px;padding:7px 10px;gap:10px}
+.speed{font-size:22px;min-width:82px;padding:5px 10px 3px}
+.blinkers{opacity:0;transition:opacity .25s;padding:5px 8px}
+.blinkers.show{opacity:1}
+.lanechips,.distbox,.statusline{display:none!important}
+#btnPause,#btnModulesJump{display:none!important}
+.controls{gap:6px;align-items:center}
+.ctl{min-height:42px;padding:8px 13px;font-size:13.5px}
+#btnStart{min-width:118px;font-weight:800}
+#btnReset,#btnTurbo,#btnRain,#btnNight,#btnSound{padding:8px 11px;font-size:16px}
+@media(max-width:640px){
+ .hud-bottom{left:8px;bottom:8px}
+ .overlay{padding:96px 10px 78px}
+ .controls{flex-wrap:nowrap}
+ .controls .ctl{flex:0 0 auto;padding:8px 9px}
+ #btnStart{flex:1 1 84px;min-width:0;padding:8px 6px}
+}
+
+/* ===== v7: Hochformat zuerst – Handy & Desktop komplett spielbar =====
+   Spiel steht oben, Bühne füllt die Breite und ca. 2/3 der Fensterhöhe,
+   Quiz-Karte passt komplett hinein, Steuerung als große Touch-Buttons
+   direkt darunter. Kein horizontales Scrollen. */
+html,body{overflow-x:clip}
+body{-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1024px}
+button,a{touch-action:manipulation}
+#cv{touch-action:pan-y}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.price-grid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.feat{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+/* Desktop: kompakter Kopf, Bühne zentriert in max. Breite */
+.hero{padding:18px 0 4px}
+.hero h1{font-size:clamp(26px,4vw,40px);margin-bottom:6px}
+.hero p.lead{margin-bottom:12px}
+#stage{height:min(68vh,640px);height:min(68dvh,640px);min-height:480px}
+.overlay{padding:104px 14px 84px}
+.controls{padding:10px 0 4px}
+.ctl{min-height:48px}
+@media(max-width:640px){
+ .wrap{padding:0 10px}
+ /* Nav in einer Zeile */
+ .nav-in{flex-wrap:nowrap;gap:8px;padding:5px 0}
+ .logo{font-size:17px;flex:0 0 auto}
+ .logo-badge{width:30px;height:30px}
+ .nav-links{margin-left:auto;flex-wrap:nowrap;gap:0}
+ .nav-links a{padding:8px 7px;font-size:13px;min-height:38px;white-space:nowrap}
+ .nav-links a:nth-child(3),.nav-links a:nth-child(5){display:none}
+ /* Kopf kompakt: Titel ja, Fließtext steht in der Startkarte */
+ .hero{padding:10px 0 2px}
+ .hero h1{font-size:23px;line-height:1.15;margin-bottom:8px}
+ .hero p.lead{display:none}
+ /* Bühne: volle Breite, ca. 68% der sichtbaren Höhe */
+ .stage-shell{border-radius:16px}
+ #stage{height:68vh;height:68dvh;min-height:430px;max-height:640px}
+ /* HUD kompakt oben/unten, Auto bleibt frei */
+ .hud-top{top:8px;left:8px;max-width:calc(100% - 72px);padding:6px 10px}
+ .hud-top .mod{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .limit{width:44px;height:44px;font-size:15px;top:8px;right:8px}
+ .hud-bottom{left:8px;bottom:8px;padding:6px 9px}
+ .speed{font-size:21px;min-width:78px}
+ .toast{top:84px;max-width:94%}
+ /* Karten (Start/Quiz/Ergebnis) komplett im Hochformat */
+ .overlay{padding:82px 10px 70px}
+ .card{padding:15px 16px;max-height:100%}
+ .card h2{font-size:21px}
+ #quizOverlay .card h2{font-size:20px}
+ #quizOverlay .card p{font-size:15px;line-height:1.4;margin-bottom:10px}
+ #quizOverlay .options{gap:8px}
+ #quizOverlay .opt{min-height:52px;padding:10px 12px;font-size:15px;line-height:1.3}
+ #startOverlay .card h2{font-size:21px}
+ .car-hint{font-size:13.5px}
+ #btnStartBig{min-height:54px}
+ #resultOverlay .card{padding:14px 15px}
+ /* Steuerung: große Touch-Ziele direkt unter der Bühne */
+ .controls{gap:6px;padding:10px 0 calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ .controls .ctl{flex:1 1 0;min-width:0;min-height:54px;padding:8px 4px;font-size:18px;border-radius:13px}
+ #btnStart{flex:2.2 1 0;font-size:16px;font-weight:800}
+ section{padding:34px 0 6px}
+}
+/* Kleine Fensterhöhen (z. B. Handy-Browser mit Leisten): Bühne etwas
+   niedriger, damit Steuerung ohne Scrollen erreichbar bleibt */
+@media(max-width:640px) and (max-height:700px){
+ #stage{height:64dvh;min-height:400px}
+ .overlay{padding-top:78px;padding-bottom:66px}
+ #quizOverlay .opt{min-height:48px}
+}
+</style>
+</head>
+<body>
+<nav><div class="wrap nav-in">
+<a class="logo" href="#spiel"><span class="logo-badge">120</span><span>Verkehrs<em>doktor</em></span></a>
+<div class="nav-links"><a href="#spiel">Spiel</a><a href="#module">Module</a><a href="#fahrschulen">Für Fahrschulen</a><a href="#preise">Preise</a><a href="#faq">FAQ</a></div>
+</div></nav>
+<main class="wrap">
+<header class="hero">
+<h1>Die Autobahn fährt. <span class="hl">Du entscheidest.</span></h1>
+<p class="lead">Dein Auto fährt autonom durch echten deutschen Autobahnverkehr – du bist Fahrlehrer auf dem Beifahrersitz. Sobald es brenzlig wird, friert die Szene ein: richtige Entscheidung oder Blaulicht auf dem Standstreifen?</p>
+</header>
+<div id="spiel" class="stage-shell"><div id="stage">
+<canvas id="cv" aria-label="Pseudo-3D-Autobahn-Simulation"></canvas>
+<div class="vignette"></div>
+<div class="hud hud-top">
+<div class="mod" id="hudModule">Basis-Fahrt · Moderater Verkehr</div>
+<div class="hud-stats"><span>Punkte <b id="hudScore">0</b></span><span>Strecke <b id="hudKm">0,0 km</b></span><span>Flensburg <b id="hudFlens">0 Pkt.</b></span><span id="hudLicense">🪪 Führerschein: gültig</span></div>
+<div class="dots" id="hudDots"></div>
+</div>
+<div class="limit" id="limitSign" title="Tempolimit">120</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="hud hud-bottom" id="hudBottom">
+<div class="speed"><span id="hudSpeed">0</span> <small>km/h</small></div>
+<div class="blinkers" aria-hidden="true"><span class="blink" id="blinkL">◀</span><span class="blink" id="blinkR">▶</span></div>
+<div class="lanechips" aria-hidden="true"><span class="lanechip" id="chip0">ÜBERHOLEN</span><span class="lanechip" id="chip1">MITTE</span><span class="lanechip aktiv" id="chip2">RECHTS</span></div>
+<div class="distbox"><label id="distLabel">Abstand: frei · Soll: halber Tacho</label><div class="distbar"><div class="distfill" id="distFill"></div><div class="distsoll" id="distSoll"></div></div></div>
+<div class="statusline" id="statusLine">📍 Rechte Spur — bereit. Starte die kostenlose Testfahrt, ganz ohne Registrierung.</div>
+</div>
+<div class="overlay show" id="startOverlay"><div class="card">
+<div class="kicker">Kostenlos · ohne Registrierung · 5 Entscheidungen</div>
+<h2>Beobachten. Stopp. Entscheiden.</h2>
+<p>Erst ca. 25 Sekunden ruhige Fahrt zum Hineingleiten, danach alle 45–60 Sekunden eine Entscheidung. Richtig gibt Pluspunkte – ein kleiner Fehler endet mit Polizeikontrolle auf dem Standstreifen, ein grober Fehler kostet den Führerschein.</p>
+<p class="car-hint">🚙 <b>Dein Auto</b> ist der blaue Wagen unten im Bild – Kennzeichen <b>KI 2026</b>.</p>
+<button class="btn" id="btnStartBig" style="font-size:17px;padding:14px 26px">▶ Kostenlose Testfahrt starten</button>
+<button class="btn ghost" id="btnModulesJump">Trainings-Module ansehen</button>
+</div></div>
+<div class="overlay" id="quizOverlay" role="dialog" aria-modal="true" aria-labelledby="quizTitle"><div class="card">
+<div class="kicker" id="quizKicker">Entscheidung</div>
+<h2 id="quizTitle"></h2><p id="quizQuestion"></p>
+<div class="options" id="quizOptions"></div>
+</div></div>
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true"><div class="card" id="resultCard"></div></div>
+</div></div>
+<div class="controls" aria-label="Spielsteuerung">
+<button class="ctl" id="btnStart">▶ Start</button>
+<button class="ctl" id="btnPause">⏸ Pause</button>
+<button class="ctl" id="btnReset" title="Reset" aria-label="Reset">↺</button>
+<button class="ctl" id="btnTurbo" title="Turbo" aria-label="Turbo">⏩</button>
+<button class="ctl" id="btnRain" title="Regen" aria-label="Regen">🌧️</button>
+<button class="ctl" id="btnNight" title="Nacht" aria-label="Nacht">🌙</button>
+<button class="ctl" id="btnSound" title="Ton an/aus" aria-label="Ton an/aus">🔊</button>
+<a class="ctl" href="#module" style="text-decoration:none;display:inline-flex;align-items:center" title="Module" aria-label="Module">🧭</a>
+</div>
+<p class="note">Lernspiel, keine Rechtsberatung. Bußgelder sind ca./ab-Werte – der Bußgeldkatalog kann sich ändern.</p>
+
+<section id="module"><h2>Trainings-Module &amp; Szenarien</h2>
+<p class="sub">Basis-Fahrt und Modul 1 sind kostenlos. Premium-Module schaltest du einzeln oder als Komplett-Pass frei – einmalig, ohne Abo. In dieser Demo kannst du alles lokal freischalten und testen.</p>
+<div class="grid" id="moduleGrid"></div></section>
+
+<section id="preise"><h2>Preise</h2><p class="sub">Fair und einmalig. Kein Abo, keine Registrierung für die Testfahrt.</p>
+<div class="price-grid">
+<div class="price-card"><b>Einzelmodul</b><div class="price">1,99 € <small>einmalig</small></div>
+<ul><li>Ein Premium-Modul deiner Wahl</li><li>Alle Szenarien des Moduls</li><li>Sofort spielbar</li></ul>
+<button class="btn blue" data-paywall="Einzelmodul">Modul freischalten</button></div>
+<div class="price-card featured"><b>Komplett-Pass ⭐</b><div class="price">7,99 € <small>einmalig, kein Abo</small></div>
+<ul><li>Alle 6 Module inkl. Prüfungsmodus</li><li>Nacht, Regen &amp; Extremverkehr</li><li>Alle künftigen Szenarien inklusive</li></ul>
+<button class="btn amber" data-paywall="Komplett-Pass">Komplett-Pass holen</button></div>
+</div></section>
+
+<section id="fahrschulen"><h2>Für Fahrschulen</h2>
+<p class="sub">Der Verkehrsdoktor als Hausaufgaben-Plattform vor der Autobahn-Sonderfahrt: Schüler üben Entscheidungen, bevor es ernst wird.</p>
+<div class="b2b"><div>
+<div class="feat">
+<div><b>👥 Schüler-Zugänge</b><span>Zugänge verwalten und Klassen anlegen – ohne dass Schüler sich selbst registrieren müssen.</span></div>
+<div><b>🧭 Module zuweisen</b><span>Gezielt Hausaufgaben geben, z. B. Modul 2 vor der ersten Baustellenfahrt.</span></div>
+<div><b>🏷️ Eigenes Logo im HUD</b><span>Dein Fahrschul-Logo direkt in der Spieloberfläche deiner Schüler.</span></div>
+<div><b>📊 Fortschritts-Reporting</b><span>Sehen, wer welche Regeln sitzt – und wo es noch hakt (z. B. Abstand).</span></div>
+</div>
+<p class="note">Lizenzmodell: pauschal pro Fahrschule, gestaffelt nach Schülerzahl. Details auf Anfrage – trag dich unverbindlich ein.</p>
+</div>
+<form class="panel" id="b2bForm"><b>Interesse anmelden</b>
+<label>Fahrschule <input name="schule" required placeholder="Name deiner Fahrschule"></label>
+<label>E-Mail <input name="email" type="email" required placeholder="name@fahrschule.de"></label>
+<label>Schüler pro Jahr <select name="groesse"><option>bis 50</option><option>51–150</option><option>151–400</option><option>über 400</option></select></label>
+<label>Nachricht (optional) <textarea name="msg" rows="3" placeholder="Wofür würdet ihr den Verkehrsdoktor einsetzen?"></textarea></label>
+<button class="btn blue" type="submit">Unverbindlich anfragen</button>
+<span class="note" id="b2bNote">Platzhalter-Formular: Es wird noch nichts gesendet oder gespeichert.</span>
+</form></div></section>
+
+<section id="faq"><h2>Häufige Fragen</h2>
+<details><summary>Muss ich mich registrieren?</summary><p>Nein. Die kostenlose Testfahrt und Modul 1 startest du direkt – ohne Konto, ohne E-Mail.</p></details>
+<details><summary>Warum lenke ich nicht selbst?</summary><p>Genau das ist der Trick: Wie ein Fahrlehrer beobachtest du den Verkehr und triffst nur die entscheidenden Entscheidungen. So trainierst du Regelwissen statt Lenkrad-Reflexe.</p></details>
+<details><summary>Was passiert bei einem Fehler?</summary><p>Bei einem kleinen Verstoß lotst dich die Polizei auf den Standstreifen – dort gibt es Auswertung mit Bußgeld, Punkten und Regelerklärung, danach fährst du weiter. Bei grober Gefährdung (z. B. Rechtsüberholen, Handy) ist der Führerschein weg und die Runde endet.</p></details>
+<details><summary>Sind die Bußgelder echt?</summary><p>Sie orientieren sich am deutschen Bußgeldkatalog (ca./ab-Werte), können sich aber ändern. Der Verkehrsdoktor ist ein Lernspiel und keine Rechtsberatung.</p></details>
+<details><summary>Gibt es ein Abo?</summary><p>Nein. Einzelmodule kosten 1,99 €, der Komplett-Pass 7,99 € – jeweils einmalig.</p></details>
+</section>
+</main>
+<footer><div class="wrap">
+<div class="links"><button data-legal="impressum">Impressum</button><button data-legal="datenschutz">Datenschutz</button><a href="#spiel" style="padding:10px 8px;display:inline-flex;align-items:center;min-height:40px">Zum Spiel</a></div>
+<div>Verkehrsdoktor – interaktives Autobahn-Training. Lernspiel, keine Rechtsberatung; Bußgeldkatalog kann sich ändern.</div>
+</div></footer>
+
+<div class="modal" id="paywallModal" role="dialog" aria-modal="true"><div class="card">
+<button class="close" data-close aria-label="Schließen">✕</button>
+<div class="kicker">Premium freischalten</div>
+<h2 id="paywallTitle">Komplett-Pass</h2><p id="paywallText">Alle Module, einmalig 7,99 €, kein Abo.</p>
+<div class="eval-grid"><div><b>1,99 €</b><span>Einzelmodul, einmalig</span></div><div><b>7,99 €</b><span>Komplett-Pass, kein Abo</span></div></div>
+<p class="note">Demo: Der Stripe-Checkout ist hier nur ein Platzhalter – es findet keine echte Zahlung statt und es werden keine Zahlungsdaten erhoben.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="btnDemoUnlock">🔓 Demo-Freischaltung (lokal testen)</button><button class="btn ghost" data-close>Später</button></div>
+</div></div>
+
+<div class="modal" id="legalModal" role="dialog" aria-modal="true"><div class="card">
+<button class="close" data-close aria-label="Schließen">✕</button>
+<h2 id="legalTitle">Impressum</h2><p id="legalText"></p>
+<button class="btn ghost" data-close>Schließen</button>
+</div></div>
+
+<script>
+"use strict";
+var MODULES=[
+{id:0,name:"Basis-Fahrt",sub:"Moderater Verkehr",desc:"Die kostenlose Etappe: gemischte Entscheidungssituationen aus allen Themen, 5 Stopp-Momente bis zur Auswertung.",free:true,density:1,night:0.15,rain:false,limit:120},
+{id:1,name:"Modul 1 · Rechtsfahrgebot & Spurwechsel",sub:"Grundlagen",desc:"Rechts fahren, sauber blinken, nach dem Überholen wieder einscheren – die Klassiker der Autobahn-Sonderfahrt.",free:true,density:1,night:0.15,rain:false,limit:120},
+{id:2,name:"Modul 2 · Reißverschluss & Baustelle",sub:"Verengungen meistern",desc:"Bis zur Verengung vorfahren, Tempolimit in der Baustelle, schmale Spuren und Stauende-Warnblinker.",free:false,density:1.25,night:0.2,rain:false,limit:80},
+{id:3,name:"Modul 3 · Abstand, Drängler & Rechtsüberholverbot",sub:"§ 4 & § 5 StVO",desc:"Halber Tacho, Ruhe bewahren bei Dränglern – und warum Rechtsüberholen den Führerschein kostet.",free:false,density:1.35,night:0.25,rain:false,limit:120},
+{id:4,name:"Modul 4 · Extremverkehr & Elefantenrennen",sub:"Rushhour",desc:"Dichter Verkehr, LKW-Duelle auf der Mittelspur, Rettungsgasse und Standstreifen-Fallen.",free:false,density:1.9,night:0.35,rain:false,limit:100},
+{id:5,name:"Modul 5 · Nachtfahrt, Regen & Sicht",sub:"Schlechte Bedingungen",desc:"Fernlicht, Aquaplaning, Nebelregeln: Wie schnell darfst du bei 50 m Sicht noch fahren?",free:false,density:1.1,night:1,rain:true,limit:100},
+{id:6,name:"Modul 6 · Fahrschul-Prüfungsmodus",sub:"3D-Szenen + Theorie",desc:"Offizieller Prüfungsmix: Handy, Auffahren, Ausfahrt verpasst, Panne – wie in der Theorieprüfung, nur mit Blaulicht.",free:false,density:1.2,night:0.3,rain:false,limit:120}];
+var SCENARIOS=[
+{id:"s01",modul:1,titel:"Rechtsfahrgebot",frage:"Die rechte Spur ist seit 600 m komplett frei, du fährst gemütlich in der Mitte. Was ist richtig?",optionen:["Nach rechts wechseln – Rechtsfahrgebot","In der Mitte bleiben, ist entspannter","Links fahren, da ist am meisten Platz"],richtig:0,schwere:["ok","klein","klein"],stvo:"§ 2 Abs. 2 StVO",erklaerung:"Es gilt das Rechtsfahrgebot: Die linke und mittlere Spur sind zum Überholen da, nicht zum Dauerfahren.",bussgeld:"ca. 15–80 €",punkte:0},
+{id:"s02",modul:1,titel:"Spurwechsel",frage:"Du willst zum Überholen nach links. Was gehört zwingend dazu?",optionen:["Nur kurz blinken und rüber","Spiegel, Schulterblick, rechtzeitig blinken, dann wechseln","Hupen, damit andere Platz machen"],richtig:1,schwere:["klein","ok","klein"],stvo:"§ 7 Abs. 5 StVO",erklaerung:"Beim Spurwechsel darf niemand gefährdet werden: Spiegel- und Schulterblick plus rechtzeitiges Blinken sind Pflicht.",bussgeld:"ca. 35 €",punkte:0},
+{id:"s03",modul:1,titel:"Einscheren nach dem Überholen",frage:"Du hast einen LKW überholt, rechts ist wieder frei. Hinter dir drängelt schon der Nächste. Was tust du?",optionen:["Links bleiben und schneller fahren","Mit Blinker zügig nach rechts einscheren","Abbremsen, um den Drängler zu ärgern"],richtig:1,schwere:["klein","ok","grob"],stvo:"§ 2 Abs. 2 StVO",erklaerung:"Nach dem Überholen geht es zurück nach rechts. Abbremsen als Erziehung ist Nötigung und gefährlich.",bussgeld:"ca. 15–80 €",punkte:0},
+{id:"s04",modul:1,titel:"Überholen abbrechen",frage:"Du hast zum Überholen angesetzt, merkst aber: Von hinten kommt jemand deutlich schneller. Was ist richtig?",optionen:["Trotzdem rüberziehen, der wird schon bremsen","Vorgang abbrechen, rechts bleiben und ihn vorbeilassen","Auf der Mittellinie weiterfahren"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 5 Abs. 4 StVO",erklaerung:"Überholen darf nur, wer niemanden gefährdet. Wer den Schnelleren zum Bremsen zwingt, riskiert einen schweren Unfall.",bussgeld:"ab 80 €",punkte:1},
+{id:"s05",modul:2,titel:"Reißverschlussverfahren",frage:"In 400 m endet deine Spur an einer Baustelle. Wann fädelst du dich ein?",optionen:["Sofort, sobald das Schild kommt","Erst direkt an der Verengung, wechselseitig","Gar nicht – über den Standstreifen weiter"],richtig:1,schwere:["klein","ok","grob"],stvo:"§ 7 Abs. 4 StVO",erklaerung:"Beim Reißverschluss fährt man bis zur Verengung vor und fädelt sich dort wechselseitig ein – das hält den Verkehr flüssig.",bussgeld:"ca. 20 €",punkte:0},
+{id:"s06",modul:2,titel:"Tempolimit in der Baustelle",frage:"Baustelle, Zeichen 274 zeigt 80 km/h. Alle um dich fahren 100. Du?",optionen:["Mit dem Strom mitschwimmen: 100","80 km/h einhalten, auch wenn es nervt","110, dann bin ich schneller durch"],richtig:1,schwere:["klein","ok","klein"],stvo:"Zeichen 274, § 3 StVO",erklaerung:"Das Tempolimit gilt für dich, egal was andere tun. In Baustellen ist es wegen enger Spuren und Arbeitern besonders wichtig.",bussgeld:"ab 30 € (gestaffelt)",punkte:0},
+{id:"s07",modul:2,titel:"Schmale Baustellenspur",frage:"Die linke Baustellenspur ist auf 2,0 m begrenzt, dein Auto ist mit Spiegeln 2,15 m breit. Darfst du links fahren?",optionen:["Ja, Spiegel zählen nicht","Nein, nur auf der breiteren rechten Spur","Ja, mit eingeklappten Spiegeln"],richtig:1,schwere:["klein","ok","klein"],stvo:"Zeichen 264 StVO",erklaerung:"Die tatsächliche Fahrzeugbreite inklusive Spiegel darf die Begrenzung nicht überschreiten.",bussgeld:"ca. 40 €",punkte:0},
+{id:"s08",modul:2,titel:"Stauende",frage:"Vor dir leuchten plötzlich Warnblinker und Bremslichter – Stauende! Was tust du?",optionen:["Warnblinker an, Abstand vergrößern, sanft bremsen","Vollbremsung ohne Warnung","Auf den Standstreifen ausweichen und weiterfahren"],richtig:0,schwere:["ok","klein","grob"],stvo:"§ 16 Abs. 2 StVO",erklaerung:"Warnblinker warnt den Hintermann vor dem Stauende. Der Standstreifen ist kein Fluchtweg zum Weiterfahren.",bussgeld:"ca. 75 €",punkte:1},
+{id:"s09",modul:3,titel:"Sicherheitsabstand",frage:"Tempo 120, trockene Fahrbahn. Welcher Mindestabstand gilt als Faustregel?",optionen:["30 Meter reichen","60 Meter – halber Tacho","Erst ab 100 Metern wird es sicher"],richtig:1,schwere:["grob","ok","klein"],stvo:"§ 4 Abs. 1 StVO",erklaerung:"Faustformel: halber Tachowert in Metern. Bei 120 km/h also 60 m. Zu wenig Abstand ist Unfallursache Nr. 1.",bussgeld:"ab 75 €, gestaffelt bis Fahrverbot",punkte:1},
+{id:"s10",modul:3,titel:"Rechtsüberholen",frage:"Links schleicht jemand mit 100, rechts ist frei. Du fährst 130. Darfst du rechts vorbei?",optionen:["Ja, rechts ist ja frei","Nein – Rechtsüberholen ist verboten","Ja, wenn ich blinke"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 5 Abs. 1 StVO",erklaerung:"Überholt wird grundsätzlich links. Rechtsüberholen bei freier Fahrt kostet 100 € und einen Punkt – im Spiel den Führerschein.",bussgeld:"100 €",punkte:1},
+{id:"s11",modul:3,titel:"Drängler hinter dir",frage:"Jemand klebt dir an der Stoßstange und gibt Lichthupe. Richtige Reaktion?",optionen:["Kurz stark abbremsen als Warnung","Ruhe bewahren, bei Gelegenheit rechts rüber und vorbeilassen","Selbst beschleunigen und Rennen fahren"],richtig:1,schwere:["grob","ok","klein"],stvo:"§ 1 Abs. 2 StVO, § 240 StGB",erklaerung:"Deeskalieren statt erziehen: Abbremsen als Strafe kann als Nötigung (§ 240 StGB) gewertet werden.",bussgeld:"ab 80 €",punkte:1},
+{id:"s12",modul:3,titel:"Abstand bei Regen",frage:"Es regnet stark, du fährst 100. Wie verändert sich dein Sicherheitsabstand?",optionen:["Gleich wie trocken: 50 m","Deutlich größer als der halbe Tacho","Kleiner, damit ich die Rücklichter sehe"],richtig:1,schwere:["klein","ok","grob"],stvo:"§ 4 Abs. 1 StVO",erklaerung:"Bei Nässe verlängert sich der Bremsweg erheblich – Abstand vergrößern und Tempo senken.",bussgeld:"ab 75 €, gestaffelt",punkte:1},
+{id:"s13",modul:4,titel:"Elefantenrennen",frage:"Zwei LKW überholen sich seit Kilometern mit 1 km/h Unterschied, hinter ihnen staut es sich. Erlaubt?",optionen:["Ja, LKW dürfen das immer","Nein – Überholen muss mit deutlich höherer Geschwindigkeit erfolgen","Nur nachts erlaubt"],richtig:1,schwere:["klein","ok","klein"],stvo:"§ 5 Abs. 2 StVO",erklaerung:"Wer überholt, muss wesentlich schneller sein als der Überholte – sonst ist es eine unzulässige Behinderung.",bussgeld:"ca. 80 €",punkte:0},
+{id:"s14",modul:4,titel:"Kolonnenverkehr",frage:"Zähfließender Verkehr, alle Spuren voll, links geht es mit 60, rechts mit 70 voran. Darfst du rechts schneller sein?",optionen:["Nein, nie","Ja – bei Kolonnenverkehr mit max. 20 km/h Differenz","Ja, mit beliebigem Tempo"],richtig:1,schwere:["klein","ok","grob"],stvo:"§ 7 Abs. 2 StVO",erklaerung:"Ausnahme vom Rechtsüberholverbot: In Kolonnen darf rechts mit höchstens 20 km/h Differenz und max. 80 km/h vorbeigefahren werden.",bussgeld:"100 €",punkte:1},
+{id:"s15",modul:4,titel:"Rettungsgasse",frage:"Stau auf drei Spuren. Wo bildest du die Rettungsgasse?",optionen:["Zwischen rechter und mittlerer Spur","Zwischen der ganz linken Spur und der Spur daneben","Auf dem Standstreifen"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 11 Abs. 2 StVO",erklaerung:"Die Rettungsgasse entsteht immer zwischen der äußersten linken Spur und der daneben – schon bei stockendem Verkehr.",bussgeld:"ab 200 € + Fahrverbot möglich",punkte:2},
+{id:"s16",modul:4,titel:"Standstreifen im Stau",frage:"Stau, deine Ausfahrt ist nur noch 300 m entfernt – über den Standstreifen wärst du sofort da. Erlaubt?",optionen:["Ja, für kurze Strecken","Nein, der Standstreifen ist nur für Notfälle","Ja, wenn ich langsam fahre"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 18 Abs. 8 StVO",erklaerung:"Standstreifen-Missbrauch blockiert Rettungswege und wird teuer: 75 € und ein Punkt.",bussgeld:"75 €",punkte:1},
+{id:"s17",modul:5,titel:"Fernlicht bei Nacht",frage:"Nachtfahrt auf der Autobahn. Wann musst du das Fernlicht abblenden?",optionen:["Nie auf der Autobahn","Sobald du jemanden blenden könntest – auch Vordermänner","Erst wenn jemand Lichthupe gibt"],richtig:1,schwere:["klein","ok","klein"],stvo:"§ 17 Abs. 2 StVO",erklaerung:"Fernlicht ist erlaubt, solange niemand geblendet wird – auch der Vordermann im Rückspiegel zählt.",bussgeld:"ca. 20 €",punkte:0},
+{id:"s18",modul:5,titel:"Aquaplaning",frage:"Starkregen, Wasser steht auf der Fahrbahn, die Lenkung wird plötzlich leicht. Was tust du?",optionen:["Stark bremsen und gegenlenken","Gas weg, Lenkrad gerade halten, nicht ruckartig bremsen","Beschleunigen, um durchzupflügen"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 3 Abs. 1 StVO",erklaerung:"Bei Aquaplaning schwimmt der Reifen auf. Gas wegnehmen, geradeaus rollen lassen, bis wieder Grip da ist.",bussgeld:"ab 100 € bei Gefährdung",punkte:1},
+{id:"s19",modul:5,titel:"Nebel und Sichtweite",frage:"Nebel, Sichtweite nur noch ca. 50 Meter. Wie schnell darfst du höchstens fahren?",optionen:["80 km/h","50 km/h","100 km/h mit Nebelschlussleuchte"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 3 Abs. 1 StVO",erklaerung:"Bei 50 m Sicht sind max. 50 km/h erlaubt (bei 100 m Sicht max. 80). Die Nebelschlussleuchte darf erst unter 50 m Sicht an.",bussgeld:"ab 100 €",punkte:1},
+{id:"s20",modul:5,titel:"Nebelschlussleuchte",frage:"Leichter Regen, Sicht ca. 150 m. Nebelschlussleuchte an?",optionen:["Ja, sicher ist sicher","Nein – erst bei Sicht unter 50 m durch Nebel","Ja, bei jedem Regen"],richtig:1,schwere:["klein","ok","klein"],stvo:"§ 17 Abs. 3 StVO",erklaerung:"Die Nebelschlussleuchte blendet stark und ist erst bei Nebel mit Sicht unter 50 m erlaubt.",bussgeld:"ca. 20–35 €",punkte:0},
+{id:"s21",modul:6,titel:"Handy am Steuer",frage:"Nur kurz eine Nachricht lesen – bei 120 auf gerader Strecke. Erlaubt?",optionen:["Ja, unter 3 Sekunden ist okay","Nein, absolut verboten","Ja, wenn die Straße leer ist"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 23 Abs. 1a StVO",erklaerung:"Jede Nutzung des Handys in der Hand ist verboten – 100 € und ein Punkt, im Spiel: Führerschein weg.",bussgeld:"100 €",punkte:1},
+{id:"s22",modul:6,titel:"Auffahren",frage:"Du fährst über den Beschleunigungsstreifen auf die Autobahn auf. Wer hat Vorfahrt?",optionen:["Du, weil du von rechts kommst","Der fließende Verkehr auf der Autobahn","Wer zuerst blinkt"],richtig:1,schwere:["grob","ok","klein"],stvo:"§ 18 Abs. 3 StVO",erklaerung:"Auffahrende müssen dem durchgehenden Verkehr Vorfahrt gewähren – beschleunigen, Lücke suchen, einfädeln.",bussgeld:"ca. 75 €",punkte:1},
+{id:"s23",modul:6,titel:"Ausfahrt verpasst",frage:"Deine Ausfahrt ist gerade vorbei. Was machst du?",optionen:["Auf dem Standstreifen rückwärts zurück","Weiterfahren bis zur nächsten Ausfahrt","Auf der Fahrbahn anhalten und wenden"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 18 Abs. 7 und 10 StVO",erklaerung:"Rückwärtsfahren und Wenden auf der Autobahn sind lebensgefährlich und strikt verboten.",bussgeld:"ab 200 €",punkte:2},
+{id:"s24",modul:6,titel:"Panne auf dem Standstreifen",frage:"Panne! Du stehst auf dem Standstreifen. Was ist jetzt richtig?",optionen:["Im Auto sitzen bleiben und warten","Warnblinker, Warnweste, Warndreieck, hinter die Leitplanke","Auf der Fahrbahn um Hilfe winken"],richtig:1,schwere:["klein","ok","grob"],stvo:"§ 15 StVO",erklaerung:"Absichern und raus aus der Gefahrenzone: Warnblinker, Weste, Dreieck in ca. 150 m, dann hinter die Leitplanke.",bussgeld:"ca. 30 €",punkte:0}];
+</script>
+<script>
+/* ================= Engine ================= */
+var $=function(id){return document.getElementById(id)};
+var cv=$("cv"),ctx=cv.getContext("2d"),stage=$("stage");
+var W=900,H=560,HORIZON=200,PPU=34;
+function resize(){var r=stage.getBoundingClientRect();if(r.width<10||r.height<10)return;var dpr=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);HORIZON=H*(W<H?0.30:0.36);PPU=Math.max(24,Math.min(56,W/14));}
+window.addEventListener("resize",resize);window.addEventListener("orientationchange",function(){setTimeout(resize,180);setTimeout(resize,450)});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",resize);
+if(window.ResizeObserver)new ResizeObserver(function(){resize()}).observe(stage);
+
+var LANE_X=[-4,0,4],SHOULDER_X=7.7,PLAYER_Z=14;
+var state="START",paused=false,turbo=false,soundOn=true,demoUnlocked=false;
+var currentModule=MODULES[0],queue=[],results=[],decisionsDone=0,score=0,km=0,flens=0;
+var runTime=0,nextDecision=25,approachWarned=false,currentScenario=null,seq=null,pendingModule=null;
+var rainMode=false,nightTarget=0.15,nightAmount=0.15,shake=0,flashRed=0,roadScroll=0;
+var player={lane:2,x:4,targetX:4,kmh:0,blinkDir:0,blinkTimer:0,pendingLane:2,braking:false,settle:0};
+var police={active:false,x:4,z:4};
+var cars=[],oncoming=[],trees=[],poles=[],signs=[],gantries=[],clouds=[],stars=[],rainDrops=[];
+var spawnTimer=0,oncomingTimer=0,thinkTimer=0,toastTimer=null,lastBlinkPhase=false;
+var particles=[],particleTimer=0;for(var _pi=0;_pi<90;_pi++)particles.push({life:0,max:1,x:0,z:0,vx:0,vz:0,size:1});
+function spawnParticle(){for(var i=0;i<particles.length;i++){var q=particles[i];if(q.life<=0){q.life=q.max=rnd(0.5,1.1);q.x=player.x+rnd(-0.85,0.85);q.z=PLAYER_Z-rnd(0.5,1.6);q.vx=rnd(-0.5,0.5);q.vz=rnd(2.5,5.5);q.size=rnd(0.5,1.15);return}}}
+var SIGN_DATA=[["Berlin",245,"Hamburg",480],["München",420,"Stuttgart",195],["Köln",60,"Frankfurt",195],["Dortmund",45,"Hannover",210],["Leipzig",120,"Dresden",280],["Rostock",325,"Erfurt",190]];
+var GANTRY_DATA=[["Berlin 245","Hannover 180","Bremen 320"],["München 420","Stuttgart 195","Basel 380"],["Köln 60","Frankfurt 195","Kassel 280"],["Leipzig 120","Dresden 280","Nürnberg 340"]];
+var CAR_COLORS=["#4a9aff","#f39c12","#8e44ad","#27ae60","#ecf0f1","#16a085","#e67e22","#c0392b","#95a5a6","#34495e"];
+var TRUCK_COLORS=["#c0392b","#2c3e50","#7f8c8d","#8e44ad","#a04000","#196f3d"];
+function rnd(a,b){return a+Math.random()*(b-a)} function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function hexRgb(h){return[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}
+function lerpHex(a,b,t){var x=hexRgb(a),y=hexRgb(b);return"rgb("+Math.round(x[0]+(y[0]-x[0])*t)+","+Math.round(x[1]+(y[1]-x[1])*t)+","+Math.round(x[2]+(y[2]-x[2])*t)+")"}
+function shade(hex,amt){var c=hexRgb(hex);return"rgb("+c.map(function(v){return Math.max(0,Math.min(255,Math.round(v+255*amt)))}).join(",")+")"}
+function project(wx,wz,camX){var z=Math.max(0.6,wz);var s=30/(30+z);return{x:W/2+(wx-camX)*s*PPU,y:HORIZON+(H-HORIZON)*s,s:s}}
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath()}
+
+/* ---------- Audio (Web-Audio-Synthese, erst nach Klick) ---------- */
+var AU={ctx:null,eng:null,engGain:null,siren:null,sirenGain:null,
+init:function(){if(this.ctx)return;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{this.ctx=new AC()}catch(e){return}
+ var c=this.ctx;this.eng=c.createOscillator();this.eng.type="sawtooth";var f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=420;
+ this.engGain=c.createGain();this.engGain.gain.value=0;this.eng.connect(f);f.connect(this.engGain);this.engGain.connect(c.destination);this.eng.start();
+ this.siren=c.createOscillator();this.siren.type="triangle";this.sirenGain=c.createGain();this.sirenGain.gain.value=0;
+ this.siren.connect(this.sirenGain);this.sirenGain.connect(c.destination);this.siren.start();},
+update:function(){if(!this.ctx)return;var t=this.ctx.currentTime;
+ this.eng.frequency.setTargetAtTime(48+player.kmh*0.75,t,0.2);
+ this.engGain.gain.setTargetAtTime(soundOn&&player.kmh>3&&!paused?0.008:0,t,0.25);
+ var sirenOn=soundOn&&state==="POLICE"&&!paused;
+ this.siren.frequency.setTargetAtTime(Math.floor(performance.now()/380)%2?660:920,t,0.03);
+ this.sirenGain.gain.setTargetAtTime(sirenOn?0.016:0,t,0.1);},
+beep:function(freq,dur){if(!this.ctx||!soundOn)return;var c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=freq;
+ g.gain.setValueAtTime(0.07,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+(dur||0.16));
+ o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+(dur||0.16)+0.02);},
+tick:function(){this.beep(1050,0.045)},
+brake:function(){if(!this.ctx||!soundOn)return;var c=this.ctx,len=c.sampleRate*0.22,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+ for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.8);
+ var src=c.createBufferSource();src.buffer=buf;var hp=c.createBiquadFilter();hp.type="highpass";hp.frequency.value=1800;
+ var g=c.createGain();g.gain.value=0.05;src.connect(hp);hp.connect(g);g.connect(c.destination);src.start();}
+};
+
+/* ---------- Verkehr ---------- */
+function dims(typ){return{car:[2.8,1.9],caddy:[2.6,2.15],van:[2.9,2.6],trailer:[2.8,2.25],bus:[3.1,3.4],truck:[3.9,3.9],police:[2.8,1.95]}[typ]||[2.8,1.9]}
+function pickType(lane){var r=Math.random();
+ if(lane===0)return r<0.22?"caddy":"car";
+ if(lane===2){if(r<0.24)return"truck";if(r<0.34)return"bus";if(r<0.54)return"van";if(r<0.67)return"trailer";if(r<0.84)return"caddy";return"car"}
+ if(r<0.09)return"truck";if(r<0.17)return"bus";if(r<0.39)return"van";if(r<0.53)return"trailer";if(r<0.75)return"caddy";return"car"}
+function speedFor(typ,lane){
+ if(typ==="truck")return rnd(80,95); if(typ==="bus")return lane===2?rnd(90,102):rnd(100,112);
+ if(typ==="trailer")return rnd(85,105);
+ if(typ==="van")return lane===2?rnd(95,120):rnd(120,145);
+ if(typ==="caddy")return lane===2?rnd(100,125):lane===1?rnd(135,160):rnd(175,200);
+ return lane===2?rnd(100,130):lane===1?rnd(130,165):rnd(180,225)}
+function laneFree(lane,zMin,zMax,ignore){for(var i=0;i<cars.length;i++){var c=cars[i];if(c!==ignore&&c.lane===lane&&c.z>zMin&&c.z<zMax)return false}return true}
+function spawnCar(zOverride){var lane=Math.random()<0.36?2:Math.random()<0.62?1:0;
+ var z=zOverride||rnd(280,430);
+ if(!laneFree(lane,z-45,z+45)){var alt=[2,1,0].filter(function(l){return laneFree(l,z-45,z+45)});if(!alt.length)return;lane=alt[0]}
+ var typ=pickType(lane);
+ cars.push({lane:lane,x:LANE_X[lane],z:z,typ:typ,kmh:speedFor(typ,lane),color:typ==="truck"?pick(TRUCK_COLORS):pick(CAR_COLORS),
+  blinkDir:0,blinkTimer:0,pendingLane:lane,think:rnd(2,7),braking:false,plate:pick(["B","M","K","HH","F","S","H"])+" "+pick(["AB","CD","EF","GH","JK"])+" "+Math.floor(rnd(100,9999)),logo:pick(["#f1c40f","#e74c3c","#3498db","#2ecc71","#ecf0f1"])})}
+function spawnOncoming(zOverride){var lane=Math.floor(rnd(0,3));var typ=lane===2?(Math.random()<0.25?"caddy":"car"):lane===0&&Math.random()<0.35?"truck":pick(["car","car","caddy","van"]);
+ oncoming.push({lane:lane,x:[-11,-15,-19][lane],z:zOverride||rnd(320,520),typ:typ,kmh:speedFor(typ,lane===2?0:lane===1?1:2),color:typ==="truck"?pick(TRUCK_COLORS):pick(CAR_COLORS)})}
+function initScenery(){trees=[];poles=[];signs=[];gantries=[];clouds=[];stars=[];rainDrops=[];
+ for(var i=0;i<26;i++)trees.push({z:rnd(0,300),side:Math.random()<0.5?1:-1,off:rnd(3,11),size:rnd(0.7,1.4),type:pick(["pine","oak","oak","bush"])});
+ for(var j=0;j<10;j++)poles.push({z:j*55,side:j%2?1:-1});
+ signs=[{z:180,data:SIGN_DATA[0]},{z:520,data:SIGN_DATA[1]}];
+ gantries=[{z:330,data:GANTRY_DATA[0]},{z:760,data:GANTRY_DATA[1]}];
+ for(var k=0;k<9;k++)clouds.push({x:Math.random(),y:rnd(0.04,0.3),s:rnd(0.6,1.5),v:rnd(0.002,0.006)});
+ for(var m=0;m<130;m++)stars.push({x:Math.random(),y:Math.random()*0.85,r:rnd(0.5,1.5),tw:rnd(0,6.28)});
+ for(var n=0;n<110;n++)rainDrops.push({x:Math.random(),y:Math.random(),len:rnd(9,24),v:rnd(0.5,0.95)});}
+function seedTraffic(){cars=[];oncoming=[];
+ [70,120,175,235].forEach(function(z){spawnCar(z)});[95,160,215].forEach(function(z){spawnOncoming(z)});}
+
+/* ---------- Spielablauf ---------- */
+function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});
+ var q=[],last=null;while(q.length<5){var sh=shuffle(pool);for(var i=0;i<sh.length&&q.length<5;i++){if(sh[i]===last)continue;q.push(sh[i]);last=sh[i]}}return q}
+function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;
+ $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=mod.limit;
+ $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
+function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;
+ player.lane=2;player.x=4;player.targetX=4;player.blinkDir=0;player.blinkTimer=0;player.kmh=Math.min(90,currentModule.limit);
+ $("hudLicense").textContent="🪪 Führerschein: gültig";updateHud(true)}
+function startModule(mod){AU.init();if(AU.ctx&&AU.ctx.resume)AU.ctx.resume();applyModule(mod);queue=buildQueue(mod);resetRun();
+ state="RUNNING";paused=false;$("btnPause").textContent="⏸ Pause";
+ $("startOverlay").classList.remove("show");$("resultOverlay").classList.remove("show");$("quizOverlay").classList.remove("show");
+ toast("🏁 "+mod.name+" – genieß die Fahrt, erste Entscheidung in ca. 25 Sekunden","good");$("btnStart").textContent="⏸ Pause";
+ document.getElementById("spiel").scrollIntoView({behavior:"smooth",block:"nearest"});}
+function toast(msg,cls){var t=$("toast");t.textContent=msg;t.className="toast show "+(cls||"");
+ clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+function openQuiz(){state="QUIZ";currentScenario=queue[decisionsDone];var s=currentScenario;
+ $("quizKicker").textContent="⏸ Entscheidung "+(decisionsDone+1)+" von 5 · "+s.stvo;
+ $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
+ var box=$("quizOptions");box.innerHTML="";
+ s.optionen.forEach(function(opt,i){var b=document.createElement("button");b.className="opt";
+  b.innerHTML='<span class="letter">'+"ABC"[i]+'</span><span></span>';b.querySelector("span:last-child").textContent=opt;
+  b.addEventListener("click",function(){answer(i)});box.appendChild(b)});
+ $("quizOverlay").classList.add("show");$("quizOverlay").querySelector(".card").scrollTop=0;AU.beep(520,0.12);}
+function answer(i){var s=currentScenario,sev=s.schwere[i];$("quizOverlay").classList.remove("show");
+ if(sev==="ok"){score+=100;results.push("done");decisionsDone++;AU.beep(880,0.18);
+  toast("✅ Richtig – "+s.titel+" ("+s.stvo+") · +100 Punkte","good");
+  if(decisionsDone>=5){state="RESULT";setTimeout(showComplete,900)}else{state="RUNNING";nextDecision=runTime+rnd(45,60);approachWarned=false}
+ }else{results.push("bad");decisionsDone++;flens+=s.punkte;
+  if(sev==="klein"){score=Math.max(0,score-50)}else{score=Math.max(0,score-150)}
+  seq={type:sev,t:0,scenario:s,chosen:i};state="POLICE";police.active=true;police.x=player.x+(player.x<0?2.9:-2.9);police.z=-2;
+  toast(sev==="klein"?"🚔 Die Polizei hat dich gesehen …":"💥 Das war gefährlich! Blaulicht hinter dir …","bad");}
+ updateHud(true)}
+function evalHtml(s,headline,sub){return '<div class="kicker">'+sub+'</div><h2>'+headline+'</h2><p><b style="color:#fff">'+s.titel+'</b> · '+s.stvo+'<br>'+s.erklaerung+'</p>'+
+ '<div class="eval-grid"><div><b>'+s.bussgeld+'</b><span>Bußgeld (ca./ab)</span></div><div><b>'+s.punkte+'</b><span>Punkte in Flensburg</span></div>'+
+ '<div><b>'+score+'</b><span>Deine Punkte</span></div><div><b>'+km.toFixed(1).replace(".",",")+' km</b><span>Gefahrene Strecke</span></div></div>'}
+function showPoliceResult(){var s=seq.scenario;state="RESULT";
+ $("resultCard").innerHTML=evalHtml(s,"🚔 Kontrolle auf dem Standstreifen","Kleiner Fehler · Ordnungswidrigkeit")+
+ '<p class="note">Punktabzug kassiert – aber du darfst weiterfahren. Noch '+(5-decisionsDone)+' Entscheidung(en) bis zum Ziel.</p>'+
+ '<button class="btn" id="btnContinue">▶ Weiterfahren</button>';
+ $("resultOverlay").classList.add("show");$("resultCard").scrollTop=0;
+ $("btnContinue").addEventListener("click",function(){$("resultOverlay").classList.remove("show");police.active=false;seq=null;
+  if(decisionsDone>=5){showComplete()}else{state="RUNNING";player.lane=2;nextDecision=runTime+rnd(45,60);approachWarned=false;toast("↗️ Wieder eingefädelt – weiter geht's","good")}});}
+function showGameOver(){var s=seq.scenario;state="GAMEOVER";$("hudLicense").textContent="🪪 Führerschein: entzogen ❌";
+ var shareText="Ich habe meinen Führerschein nach "+km.toFixed(1).replace(".",",")+" km verloren ("+s.titel+") – schaffst du es bis nach Hause? 🚔 #Verkehrsdoktor";
+ $("resultCard").innerHTML=evalHtml(s,"🪪 Führerschein entzogen!","Grober Fehler · Gefährdung")+
+ '<p>Runde beendet nach <b style="color:#fff">'+km.toFixed(1).replace(".",",")+' km</b> und '+decisionsDone+' Entscheidung(en). Fordere deine Freunde heraus:</p>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn amber" id="btnShare">📣 Ergebnis teilen</button>'+
+ '<button class="btn" id="btnRetry">↺ Nochmal versuchen</button><button class="btn ghost" id="btnToModules">Module ansehen</button></div>';
+ $("resultOverlay").classList.add("show");$("resultCard").scrollTop=0;
+ $("btnShare").addEventListener("click",function(){shareResult(shareText)});
+ $("btnRetry").addEventListener("click",function(){startModule(currentModule)});
+ $("btnToModules").addEventListener("click",function(){$("resultOverlay").classList.remove("show");document.getElementById("module").scrollIntoView({behavior:"smooth"})});}
+function shareResult(text){if(navigator.share){navigator.share({title:"Verkehrsdoktor",text:text}).catch(function(){copyText(text)})}else copyText(text)}
+function copyText(text){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast("📋 Ergebnis kopiert – jetzt überall einfügen","good")},function(){toast(text,"bad")})}else toast(text,"bad")}
+function showComplete(){state="RESULT";var correct=results.filter(function(r){return r==="done"}).length;
+ var grade=correct===5?"🏆 Perfekt – Fahrlehrer-Niveau!":correct>=4?"🎉 Stark gefahren!":correct>=3?"✅ Geschafft – mit Luft nach oben":"🏁 Angekommen, aber die Polizei kennt dich jetzt";
+ var shareText="Ich habe die Etappe im Verkehrsdoktor mit "+score+" Punkten geschafft ("+correct+"/5 Entscheidungen richtig) – schaffst du es bis nach Hause? 🏁";
+ var conversion=currentModule.free?'<p class="conv-text"><b style="color:#fff">Bereit für mehr?</b> Reißverschluss, Drängler, Nacht &amp; Regen warten in den Premium-Modulen – Einzelmodul 1,99 € oder Komplett-Pass 7,99 €, ohne Abo.</p><button class="btn amber" id="btnConvert">🔓 Premium-Module ansehen</button> ':'';
+ $("resultCard").innerHTML='<div class="kicker">Etappe abgeschlossen · '+currentModule.name+'</div><h2>'+grade+'</h2>'+
+ '<div class="eval-grid"><div><b>'+score+'</b><span>Punkte</span></div><div><b>'+correct+'/5</b><span>Entscheidungen richtig</span></div>'+
+ '<div><b>'+km.toFixed(1).replace(".",",")+' km</b><span>Strecke</span></div><div><b>'+flens+'</b><span>Punkte in Flensburg</span></div></div>'+conversion+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="btnAgain">↺ Nochmal fahren</button>'+
+ '<button class="btn ghost" id="btnShare2">📣 Ergebnis teilen</button><button class="btn ghost" id="btnMods2">🧭 Module</button></div>';
+ $("resultOverlay").classList.add("show");$("resultCard").scrollTop=0;
+ $("btnAgain").addEventListener("click",function(){startModule(currentModule)});
+ $("btnShare2").addEventListener("click",function(){shareResult(shareText)});
+ $("btnMods2").addEventListener("click",function(){$("resultOverlay").classList.remove("show");document.getElementById("module").scrollIntoView({behavior:"smooth"})});
+ var cv2=$("btnConvert");if(cv2)cv2.addEventListener("click",function(){openPaywall("Komplett-Pass",null)});}
+
+/* ---------- Fahrlogik ---------- */
+function carAhead(lane,z){var best=null,bd=1e9;for(var i=0;i<cars.length;i++){var c=cars[i];if(c.lane===lane&&c.z>z&&c.z-z<bd){bd=c.z-z;best=c}}return best}
+function startBlink(dir,target){if(player.blinkTimer>0)return;player.blinkDir=dir;player.pendingLane=target;player.blinkTimer=0.95}
+function playerThink(){if(state==="POLICE"||state==="GAMEOVER")return;
+ var ahead=carAhead(player.lane,PLAYER_Z),gap=ahead?ahead.z-PLAYER_Z:999;
+ if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-25,PLAYER_Z+85)&&gap>55){startBlink(1,player.lane+1);return}
+ if(ahead&&gap<70&&ahead.kmh<player.kmh-4&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-30,PLAYER_Z+80)){startBlink(-1,player.lane-1)}}
+function update(dt){
+ nightAmount+=(nightTarget-nightAmount)*Math.min(1,dt*0.8);
+ if(paused||state==="QUIZ")return;
+ var simDt=dt*(turbo?2.4:1);
+ if(state==="RUNNING"){runTime+=simDt;km+=player.kmh*simDt/360*1.0;
+  if(!approachWarned&&decisionsDone<5&&nextDecision-runTime<7){approachWarned=true;toast("👀 Vor dir entwickelt sich eine Situation …","good")}
+  if(runTime>=nextDecision&&decisionsDone<5){openQuiz();return}}
+ if(state==="START"||state==="RESULT"){km+=0}
+ /* Polizei-Sequenz */
+ var targetSpeed=currentModule.limit;
+ if(state==="RUNNING"&&nextDecision-runTime<6)targetSpeed=Math.min(targetSpeed,92);
+ if(state==="POLICE"&&seq){seq.t+=simDt;
+  police.z=Math.min(6,police.z+simDt*7);
+  if(seq.type==="grob"&&seq.t>0.7&&seq.t<1.7){shake=Math.max(shake,2);flashRed=Math.max(flashRed,0.22)}
+  if(seq.t>3.2){player.targetX=SHOULDER_X;targetSpeed=0;police.x+=((SHOULDER_X-2.9)-police.x)*Math.min(1,simDt*1.4)}
+  if(seq.t>=6.2){if(seq.type==="klein")showPoliceResult();else showGameOver()}
+ }
+ if(state==="GAMEOVER"||state==="RESULT")targetSpeed=0;
+ if(state==="START")targetSpeed=112;
+ /* Blinker & Spurwechsel */
+ if(player.blinkTimer>0){player.blinkTimer-=simDt;
+  if(player.blinkTimer<=0){player.lane=player.pendingLane;player.targetX=LANE_X[player.lane];player.blinkDir=0;player.settle=1.2}}
+ else if(state!=="POLICE"){thinkTimer-=simDt;if(thinkTimer<=0){thinkTimer=0.6;playerThink()}}
+ if(player.settle>0)player.settle-=simDt;
+ player.x+=(player.targetX-player.x)*(1-Math.exp(-simDt*2.1));
+ /* Tempo & Abstand */
+ var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
+ if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=player.kmh/2;
+  if(gapM<soll*0.75&&player.kmh>ahead.kmh){targetSpeed=Math.min(targetSpeed,ahead.kmh);player.braking=true}}
+ var rate=player.kmh<targetSpeed?14:26;
+ player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
+ if(player.braking&&!wasBraking&&player.kmh>60)AU.brake();
+ roadScroll+=player.kmh*simDt*0.28;
+ /* Verkehr bewegen */
+ cars.forEach(function(c){c.z+=(c.kmh-player.kmh)*simDt*0.28;
+  var a2=carAhead(c.lane,c.z);c.braking=!!(a2&&a2.z-c.z<34&&a2.kmh<c.kmh);
+  c.think-=simDt;
+  if(c.blinkTimer>0){c.blinkTimer-=simDt;if(c.blinkTimer<=0){c.lane=c.pendingLane;c.blinkDir=0}}
+  else if(c.think<=0){c.think=rnd(3,8);
+   if(c.lane<2&&laneFree(c.lane+1,c.z-30,c.z+80,c)&&Math.random()<0.55){c.blinkDir=1;c.pendingLane=c.lane+1;c.blinkTimer=1}
+   else if(c.lane>0&&a2&&a2.z-c.z<60&&a2.kmh<c.kmh-5&&laneFree(c.lane-1,c.z-30,c.z+80,c)&&(c.typ==="car"||c.typ==="caddy"||c.typ==="truck")){c.blinkDir=-1;c.pendingLane=c.lane-1;c.blinkTimer=1}}
+  c.x+=(LANE_X[c.lane]-c.x)*(1-Math.exp(-simDt*1.7))});
+ cars=cars.filter(function(c){return c.z>-25&&c.z<560});
+ oncoming.forEach(function(c){c.z-=(c.kmh+player.kmh)*simDt*0.28});
+ oncoming=oncoming.filter(function(c){return c.z>-25&&c.z<620});
+ spawnTimer-=simDt;if(spawnTimer<=0){spawnTimer=rnd(1.6,3.4)/currentModule.density;if(cars.length<15)spawnCar()}
+ oncomingTimer-=simDt;if(oncomingTimer<=0){oncomingTimer=rnd(1.2,3);if(oncoming.length<9)spawnOncoming()}
+ /* Szenerie */
+ var scroll=player.kmh*simDt*0.28;
+ trees.forEach(function(t){t.z-=scroll;if(t.z<-8){t.z=rnd(260,320);t.side=Math.random()<0.5?1:-1;t.off=rnd(3,11)}});
+ poles.forEach(function(p){p.z-=scroll;if(p.z<-8)p.z+=550});
+ signs.forEach(function(s,i){s.z-=scroll;if(s.z<-8){s.z+=rnd(620,760);s.data=SIGN_DATA[Math.floor(rnd(0,SIGN_DATA.length))]}});
+ gantries.forEach(function(g){g.z-=scroll;if(g.z<-8){g.z+=rnd(780,920);g.data=GANTRY_DATA[Math.floor(rnd(0,GANTRY_DATA.length))]}});
+ clouds.forEach(function(c){c.x+=c.v*simDt;if(c.x>1.15)c.x=-0.15});
+ if(rainMode)rainDrops.forEach(function(d){d.y+=d.v*simDt;d.x+=0.06*simDt;if(d.y>1.05){d.y=-0.05;d.x=Math.random()}});
+ particleTimer-=simDt;
+ if(player.kmh>18&&state!=="RESULT"&&state!=="GAMEOVER"&&particleTimer<=0){particleTimer=rainMode?0.06:0.14;spawnParticle();if(rainMode)spawnParticle()}
+ particles.forEach(function(q){if(q.life>0){q.life-=simDt;q.z-=q.vz*simDt;q.x+=q.vx*simDt}});
+ shake*=Math.pow(0.02,simDt);if(shake<0.2)shake=0;flashRed=Math.max(0,flashRed-simDt*0.8);
+ AU.update();
+}
+
+/* ---------- Zeichnen ---------- */
+function palette(){var n=nightAmount;return{
+ skyTop:lerpHex("#1b2a4a","#04081a",n),skyMid:lerpHex("#7a4460","#0c1430",n),skyBot:lerpHex("#f2a65a","#232c4e",n),
+ hill1:lerpHex("#3b3042","#090b13",n),hill2:lerpHex("#5c4355","#11141d",n),
+ grassTop:lerpHex("#3d5531","#141f12",n),grassBot:lerpHex("#16220f","#050a03",n),
+ roadTop:lerpHex("#2e2e34","#14141f",n),roadBot:lerpHex("#17171b","#090911",n)}}
+function drawSky(pal,camX){var g=ctx.createLinearGradient(0,0,0,HORIZON);
+ g.addColorStop(0,pal.skyTop);g.addColorStop(0.55,pal.skyMid);g.addColorStop(1,pal.skyBot);
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,HORIZON+2);
+ if(nightAmount>0.3){ctx.save();var t=performance.now()*0.001;
+  stars.forEach(function(s){ctx.globalAlpha=Math.min(1,(nightAmount-0.3)*1.6)*(0.6+0.4*Math.sin(t*1.7+s.tw));
+   ctx.fillStyle="#eef2ff";ctx.beginPath();ctx.arc(s.x*W,s.y*HORIZON,s.r,0,6.283);ctx.fill()});ctx.restore()}
+ var sunX=W*(0.72-0.4*nightAmount),sunY=HORIZON*(0.74-0.34*nightAmount);
+ var sg=ctx.createRadialGradient(sunX,sunY,4,sunX,sunY,120);
+ sg.addColorStop(0,nightAmount<0.5?"rgba(255,255,220,1)":"rgba(225,238,255,1)");
+ sg.addColorStop(0.3,nightAmount<0.5?"rgba(255,180,90,.55)":"rgba(170,195,255,.4)");
+ sg.addColorStop(1,"rgba(255,140,60,0)");
+ ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sunX,sunY,120,0,6.283);ctx.fill();
+ if(nightAmount>0.45){ctx.fillStyle="rgba(238,243,255,.95)";ctx.beginPath();ctx.arc(sunX,sunY,17,0,6.283);ctx.fill();
+  ctx.fillStyle="rgba(190,205,240,.8)";ctx.beginPath();ctx.arc(sunX-6,sunY-4,14,0,6.283);ctx.fill()}
+ clouds.forEach(function(c){var cx=c.x*W,cy=c.y*HORIZON,r=15*c.s;
+  ctx.fillStyle="rgba(96,58,84,"+(0.55*(1-nightAmount*0.6)).toFixed(2)+")";
+  ctx.beginPath();ctx.arc(cx-r*0.7,cy+r*0.15,r*0.75,0,6.283);ctx.arc(cx,cy-r*0.15,r,0,6.283);
+  ctx.arc(cx+r*0.8,cy+r*0.05,r*0.85,0,6.283);ctx.arc(cx+r*0.3,cy+r*0.35,r*0.75,0,6.283);ctx.fill()});
+ /* Hügel */
+ [[pal.hill1,30,0.009,0.5],[pal.hill2,15,0.017,2.1]].forEach(function(h){ctx.fillStyle=h[0];ctx.beginPath();ctx.moveTo(0,HORIZON);
+  for(var x=0;x<=W;x+=16){var hh=h[1]+Math.sin(x*h[2]+h[3])*11+Math.sin(x*0.033+h[3])*5;ctx.lineTo(x,HORIZON-Math.max(0,hh))}
+  ctx.lineTo(W,HORIZON);ctx.closePath();ctx.fill()});}
+function roadPoly(x1,x2,camX,pal){var a=project(x1,0.6,camX),b=project(x2,0.6,camX),c=project(x2,3000,camX),d=project(x1,3000,camX);
+ var g=ctx.createLinearGradient(0,HORIZON,0,H);g.addColorStop(0,pal.roadTop);g.addColorStop(1,pal.roadBot);
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(c.x,c.y);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();ctx.fill();
+ if(rainMode){ctx.fillStyle="rgba(25,50,90,.35)";ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(c.x,c.y);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();ctx.fill()}}
+function solidLine(wx,camX,lw){var a=project(wx,0.6,camX),b=project(wx,3000,camX);
+ ctx.strokeStyle="rgba(240,240,240,.92)";ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+function dashedLine(wx,camX){var period=12,off=roadScroll%period;ctx.strokeStyle="rgba(244,244,244,.95)";
+ for(var z=0;z<420;z+=period){var z1=z-off,z2=z1+6;if(z2<0.6)continue;var a=project(wx,Math.max(0.6,z1),camX),b=project(wx,z2,camX);
+  ctx.lineWidth=Math.max(0.7,3.2*a.s);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}
+function guardrail(wx,camX){var a=project(wx,0.6,camX),b=project(wx,3000,camX);
+ ctx.strokeStyle=nightAmount>0.5?"#7d8ca3":"#c9d1da";ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(a.x,a.y-0.55*a.s*PPU);ctx.lineTo(b.x,b.y-0.55*b.s*PPU);ctx.stroke();
+ ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=1;ctx.beginPath();
+ ctx.moveTo(a.x,a.y-0.55*a.s*PPU-2);ctx.lineTo(b.x,b.y-0.55*b.s*PPU-2);ctx.stroke();
+ var period=8,off=roadScroll%period;ctx.fillStyle=nightAmount>0.5?"#2e3642":"#4e565f";
+ for(var z=0;z<260;z+=period){var zz=z-off;if(zz<0.6)continue;var p=project(wx,zz,camX);var h=0.55*p.s*PPU;
+  ctx.fillRect(p.x-1,p.y-h,Math.max(1,p.s*PPU*0.09),h)}}
+function drawTree(x,y,s,t){var u=s*PPU*t.size;if(u<3)return;
+ ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(x,y,u*0.6,u*0.13,0,0,6.283);ctx.fill();
+ if(t.type==="bush"){ctx.fillStyle="#2e4a22";ctx.beginPath();ctx.arc(x-u*0.3,y-u*0.25,u*0.42,0,6.283);ctx.arc(x+u*0.3,y-u*0.25,u*0.42,0,6.283);ctx.arc(x,y-u*0.55,u*0.48,0,6.283);ctx.fill();return}
+ ctx.fillStyle="#3d2a1a";ctx.fillRect(x-u*0.06,y-u*0.6,u*0.12,u*0.6);
+ if(t.type==="pine"){for(var l=0;l<3;l++){var yy=y-u*0.35-l*u*0.32,ww=u*(0.62-l*0.14);
+   ctx.fillStyle=["#1c3a1a","#24481f","#2d5624"][l];ctx.beginPath();ctx.moveTo(x,yy-u*0.48);ctx.lineTo(x-ww,yy);ctx.lineTo(x+ww,yy);ctx.closePath();ctx.fill()}}
+ else{ctx.fillStyle="#1f3a1a";ctx.beginPath();ctx.arc(x,y-u*0.78,u*0.62,0,6.283);ctx.fill();
+  ctx.fillStyle="#2d5024";ctx.beginPath();ctx.arc(x-u*0.2,y-u*0.95,u*0.48,0,6.283);ctx.fill();
+  ctx.fillStyle="#3a6a2e";ctx.beginPath();ctx.arc(x+u*0.2,y-u*0.88,u*0.42,0,6.283);ctx.fill()}}
+function drawPole(x,y,s,side){var h=s*PPU*7;if(h<5)return;var arm=s*PPU*1.9,dir=-side;
+ ctx.strokeStyle=nightAmount>0.5?"#191919":"#38332e";ctx.lineWidth=Math.max(1,s*PPU*0.13);
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-h);ctx.stroke();
+ ctx.lineWidth=Math.max(0.8,s*PPU*0.09);ctx.beginPath();ctx.moveTo(x,y-h);
+ ctx.quadraticCurveTo(x,y-h-arm*0.7,x+dir*arm,y-h-arm*0.55);ctx.stroke();
+ var lx=x+dir*arm,ly=y-h-arm*0.55;
+ ctx.fillStyle="#222";ctx.fillRect(lx-s*PPU*0.32,ly,s*PPU*0.64,Math.max(1.5,s*PPU*0.24));
+ if(nightAmount>0.35){var a=(nightAmount-0.35)/0.65,r=s*PPU*4.6;
+  var g=ctx.createRadialGradient(lx,ly,0,lx,ly,r);g.addColorStop(0,"rgba(255,225,160,"+(0.8*a).toFixed(2)+")");g.addColorStop(1,"rgba(255,180,80,0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(lx,ly,r,0,6.283);ctx.fill()}}
+function bluePanel(x,y,w,h){var g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,"#0d47a1");g.addColorStop(1,"#073587");
+ ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.strokeStyle="#fff";ctx.lineWidth=Math.max(0.8,w*0.02);
+ ctx.strokeRect(x+1,y+1,w-2,h-2)}
+function drawSign(sgn,camX){if(sgn.z<16)return;var p=project(10.6,sgn.z,camX);if(p.y<HORIZON)return;
+ var w=5.6*p.s*PPU,h=3.1*p.s*PPU;if(w<5)return;var poleH=3.4*p.s*PPU;
+ ctx.fillStyle="#8b939e";ctx.fillRect(p.x-w*0.03,p.y-poleH,w*0.06,poleH);
+ bluePanel(p.x-w/2,p.y-poleH-h,w,h);
+ if(w>34){ctx.fillStyle="#fff";ctx.textBaseline="middle";var fs=Math.min(h*0.3,w*0.105);
+  ctx.font="bold "+fs+"px system-ui,sans-serif";
+  ctx.textAlign="left";ctx.fillText(sgn.data[0],p.x-w/2+w*0.08,p.y-poleH-h*0.72);
+  ctx.fillText(sgn.data[2],p.x-w/2+w*0.08,p.y-poleH-h*0.3);
+  ctx.textAlign="right";ctx.fillText(sgn.data[1],p.x+w/2-w*0.08,p.y-poleH-h*0.72);
+  ctx.fillText(sgn.data[3],p.x+w/2-w*0.08,p.y-poleH-h*0.3)}}
+function drawGantry(g,camX){if(g.z<12)return;var p=project(0,g.z,camX);if(p.y<HORIZON||p.s<0.008)return;
+ var xL=project(-6.8,g.z,camX).x,xR=project(9.4,g.z,camX).x,beamY=p.y-8.6*p.s*PPU;
+ if(beamY>H)return;var postW=Math.max(2,0.35*p.s*PPU);
+ ctx.fillStyle=nightAmount>0.5?"#20242c":"#5d646e";
+ ctx.fillRect(xL-postW/2,beamY,postW,p.y-beamY);ctx.fillRect(xR-postW/2,beamY,postW,p.y-beamY);
+ ctx.fillRect(xL-postW/2,beamY,xR-xL+postW,Math.max(2,0.42*p.s*PPU));
+ var pw=3.5*p.s*PPU,ph=2.3*p.s*PPU;if(pw<5)return;
+ for(var i=0;i<3;i++){var cx=project(LANE_X[i],g.z,camX).x,py=beamY+Math.max(2,0.6*p.s*PPU);
+  bluePanel(cx-pw/2,py,pw,ph);
+  if(pw>30){ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+   /* Pfeil nach oben */
+   ctx.beginPath();var ay=py+ph*0.3,ah=ph*0.34;
+   ctx.moveTo(cx,ay-ah/2);ctx.lineTo(cx+ah*0.36,ay+ah*0.05);ctx.lineTo(cx+ah*0.13,ay+ah*0.05);
+   ctx.lineTo(cx+ah*0.13,ay+ah/2);ctx.lineTo(cx-ah*0.13,ay+ah/2);ctx.lineTo(cx-ah*0.13,ay+ah*0.05);
+   ctx.lineTo(cx-ah*0.36,ay+ah*0.05);ctx.closePath();ctx.fill();
+   ctx.font="bold "+Math.min(ph*0.26,pw*0.125)+"px system-ui,sans-serif";
+   ctx.fillText(g.data[i],cx,py+ph*0.74)}}}
+function plate(cx,cy,w,h,text){if(w<8)return;rr(cx-w/2,cy-h/2,w,h,Math.max(1,h*0.16));
+ ctx.fillStyle="#f8f8ee";ctx.fill();ctx.strokeStyle="#222";ctx.lineWidth=1;ctx.stroke();
+ ctx.fillStyle="#0a3f9a";ctx.fillRect(cx-w/2+1,cy-h/2+1,w*0.13,h-2);
+ ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.font="bold "+Math.max(5,h*0.58)+"px ui-monospace,monospace";ctx.fillText(text,cx+w*0.06,cy)}
+function blinkOn(timer){return timer>0&&Math.floor(performance.now()/340)%2===0}
+function drawVehicleRear(cx,baseY,s,typ,color,opts){opts=opts||{};var d=dims(typ),w=d[0]*s*PPU,h=d[1]*s*PPU;
+ if(w<4)return;var xL=cx-w/2,xR=cx+w/2,yTop=baseY-h;
+ ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.ellipse(cx,baseY+h*0.02,w*0.58,h*0.07,0,0,6.283);ctx.fill();
+ /* Räder */
+ ctx.fillStyle="#0a0a0a";var ww=w*0.15,wh=h*0.14;
+ rr(xL+w*0.03,baseY-wh,ww,wh,2);ctx.fill();rr(xR-w*0.03-ww,baseY-wh,ww,wh,2);ctx.fill();
+ var g=ctx.createLinearGradient(0,yTop,0,baseY);g.addColorStop(0,shade(color,0.1));g.addColorStop(0.45,color);g.addColorStop(1,shade(color,-0.24));
+ ctx.fillStyle=g;
+ if(typ==="truck"||typ==="bus"||typ==="van"||typ==="trailer"){
+  ctx.fillRect(xL+w*0.02,yTop+h*0.03,w*0.96,h*0.92);
+  if(typ==="truck"){ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=Math.max(1,h*0.006);
+   for(var i=1;i<8;i++){var ry=yTop+h*0.08+i*h*0.09;ctx.beginPath();ctx.moveTo(xL+w*0.07,ry);ctx.lineTo(xR-w*0.07,ry);ctx.stroke()}
+   ctx.fillStyle=opts.logo||"#f1c40f";ctx.globalAlpha=0.88;ctx.fillRect(cx-w*0.4,yTop+h*0.2,w*0.8,Math.max(2,h*0.09));ctx.globalAlpha=1}
+  if(typ==="bus"){var wg=ctx.createLinearGradient(0,yTop,0,yTop+h*0.45);wg.addColorStop(0,"#05101c");wg.addColorStop(0.55,"#2a4a6c");wg.addColorStop(1,"#05101c");
+   ctx.fillStyle=wg;rr(xL+w*0.09,yTop+h*0.1,w*0.82,h*0.34,3);ctx.fill();
+   ctx.fillStyle=nightAmount>0.35?"#ffd978":"#1c1c22";ctx.fillRect(cx-w*0.27,yTop+h*0.045,w*0.54,Math.max(2,h*0.05));
+   ctx.fillStyle=opts.logo||"#3498db";ctx.globalAlpha=0.85;ctx.fillRect(cx-w*0.35,yTop+h*0.56,w*0.7,Math.max(2,h*0.06));ctx.globalAlpha=1}
+  if(typ==="van"){var wg2=ctx.createLinearGradient(0,yTop,0,yTop+h*0.36);wg2.addColorStop(0,"#05101c");wg2.addColorStop(0.55,"#264a6c");wg2.addColorStop(1,"#05101c");
+   ctx.fillStyle=wg2;rr(xL+w*0.1,yTop+h*0.09,w*0.8,h*0.25,3);ctx.fill();
+   ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,yTop+h*0.4);ctx.lineTo(cx,baseY-h*0.08);ctx.stroke()}
+  if(typ==="trailer"){ctx.fillStyle=shade(color,-0.18);
+   ctx.beginPath();ctx.moveTo(xL+w*0.22,yTop+h*0.06);ctx.lineTo(xL+w*0.28,yTop-h*0.2);ctx.lineTo(xR-w*0.28,yTop-h*0.2);ctx.lineTo(xR-w*0.22,yTop+h*0.06);ctx.closePath();ctx.fill();
+   ctx.strokeStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.moveTo(cx,yTop+h*0.1);ctx.lineTo(cx,baseY-h*0.08);ctx.stroke()}
+ }else{
+  var bodyTop=yTop+h*0.45;
+  ctx.beginPath();ctx.moveTo(xL+w*0.03,baseY-h*0.03);ctx.lineTo(xL+w*0.03,bodyTop+h*0.05);
+  ctx.quadraticCurveTo(xL+w*0.03,bodyTop,xL+w*0.1,bodyTop);ctx.lineTo(xR-w*0.1,bodyTop);
+  ctx.quadraticCurveTo(xR-w*0.03,bodyTop,xR-w*0.03,bodyTop+h*0.05);ctx.lineTo(xR-w*0.03,baseY-h*0.03);ctx.closePath();ctx.fill();
+  var cabL=xL+w*0.15,cabR=xR-w*0.15;
+  ctx.fillStyle=shade(color,-0.14);ctx.beginPath();ctx.moveTo(cabL,bodyTop+h*0.03);ctx.lineTo(cabL+w*0.07,yTop);
+  ctx.lineTo(cabR-w*0.07,yTop);ctx.lineTo(cabR,bodyTop+h*0.03);ctx.closePath();ctx.fill();
+  var wg3=ctx.createLinearGradient(0,yTop,0,bodyTop);wg3.addColorStop(0,"#05101c");wg3.addColorStop(0.55,"#264a6c");wg3.addColorStop(1,"#05101c");
+  ctx.fillStyle=wg3;ctx.beginPath();ctx.moveTo(cabL+w*0.07,bodyTop-h*0.02);ctx.lineTo(cabL+w*0.1,yTop+h*0.04);
+  ctx.lineTo(cabR-w*0.1,yTop+h*0.04);ctx.lineTo(cabR-w*0.07,bodyTop-h*0.02);ctx.closePath();ctx.fill();
+  if(opts.hero){ /* reflektierender Lack, Rennstreifen, dicke helle Outline */
+   ctx.fillStyle="rgba(255,255,255,.92)";ctx.fillRect(cx-w*0.055,yTop+h*0.02,w*0.11,baseY-yTop-h*0.05);
+   ctx.fillStyle="rgba(255,255,255,.28)";ctx.beginPath();ctx.moveTo(xL+w*0.12,baseY-h*0.04);ctx.lineTo(xL+w*0.42,bodyTop+h*0.02);ctx.lineTo(xL+w*0.58,bodyTop+h*0.02);ctx.lineTo(xL+w*0.3,baseY-h*0.04);ctx.closePath();ctx.fill();
+   ctx.save();ctx.shadowColor="rgba(70,190,255,.95)";ctx.shadowBlur=Math.max(8,w*0.14);
+   ctx.strokeStyle="rgba(235,250,255,.95)";ctx.lineWidth=Math.max(2.4,w*0.02);ctx.beginPath();
+   ctx.moveTo(xL+w*0.03,baseY-h*0.03);ctx.lineTo(xL+w*0.03,bodyTop+h*0.05);
+   ctx.quadraticCurveTo(xL+w*0.03,bodyTop,xL+w*0.1,bodyTop);ctx.lineTo(cabL,bodyTop+h*0.03);
+   ctx.lineTo(cabL+w*0.07,yTop);ctx.lineTo(cabR-w*0.07,yTop);ctx.lineTo(cabR,bodyTop+h*0.03);
+   ctx.lineTo(xR-w*0.1,bodyTop);ctx.quadraticCurveTo(xR-w*0.03,bodyTop,xR-w*0.03,bodyTop+h*0.05);
+   ctx.lineTo(xR-w*0.03,baseY-h*0.03);ctx.closePath();ctx.stroke();ctx.restore()}
+  if(typ==="police"){ctx.fillStyle="#1450b4";ctx.fillRect(xL+w*0.03,bodyTop+h*0.3,w*0.94,h*0.17);
+   if(w>46){ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="900 "+h*0.13+"px system-ui,sans-serif";ctx.fillText("POLIZEI",cx,bodyTop+h*0.39)}
+   var flash=Math.floor(performance.now()/180)%2===0;
+   ctx.fillStyle=flash?"#2f7bff":"#123a7a";rr(cx-w*0.3,yTop-h*0.09,w*0.28,h*0.09,3);ctx.fill();
+   ctx.fillStyle=flash?"#123a7a":"#2f7bff";rr(cx+w*0.02,yTop-h*0.09,w*0.28,h*0.09,3);ctx.fill();
+   var bg=ctx.createRadialGradient(cx,yTop-h*0.05,2,cx,yTop-h*0.05,w*1.15);
+   bg.addColorStop(0,"rgba(60,140,255,.55)");bg.addColorStop(1,"rgba(60,140,255,0)");
+   ctx.fillStyle=bg;ctx.beginPath();ctx.arc(cx,yTop-h*0.05,w*1.15,0,6.283);ctx.fill()}
+ }
+ /* Rücklichter */
+ var tlY=(typ==="truck"||typ==="bus")?yTop+h*0.8:typ==="van"||typ==="trailer"?baseY-h*0.34:yTop+h*0.62;
+ var tlW=w*(typ==="truck"||typ==="bus"?0.09:0.2),tlH=Math.max(2,h*(typ==="van"?0.2:0.09));
+ var tg=ctx.createLinearGradient(0,tlY,0,tlY+tlH);tg.addColorStop(0,"#ff4030");tg.addColorStop(1,"#8a1010");
+ ctx.fillStyle=tg;rr(xL+w*0.05,tlY,tlW,tlH,2);ctx.fill();rr(xR-w*0.05-tlW,tlY,tlW,tlH,2);ctx.fill();
+ if(opts.braking){[xL+w*0.05+tlW/2,xR-w*0.05-tlW/2].forEach(function(lx){
+   var gr=ctx.createRadialGradient(lx,tlY+tlH/2,1,lx,tlY+tlH/2,tlH*3.4);
+   gr.addColorStop(0,"rgba(255,80,60,.95)");gr.addColorStop(1,"rgba(255,0,0,0)");
+   ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,tlY+tlH/2,tlH*3.4,0,6.283);ctx.fill()})}
+ if(opts.blinkDir&&blinkOn(opts.blinkTimer)){var bx=opts.blinkDir<0?xL+w*0.03:xR-w*0.03-w*0.16;
+  ctx.fillStyle="#ffb200";rr(bx,tlY-tlH*1.15,w*0.16,tlH*0.9,2);ctx.fill();
+  var blg=ctx.createRadialGradient(bx+w*0.08,tlY-tlH*0.7,1,bx+w*0.08,tlY-tlH*0.7,w*0.3);
+  blg.addColorStop(0,"rgba(255,190,20,.9)");blg.addColorStop(1,"rgba(255,190,20,0)");
+  ctx.fillStyle=blg;ctx.beginPath();ctx.arc(bx+w*0.08,tlY-tlH*0.7,w*0.3,0,6.283);ctx.fill()}
+ if(opts.plate)plate(cx,baseY-h*0.1,w*(opts.hero?0.48:0.36),Math.max(4,h*(opts.hero?0.15:0.11)),opts.plate);}
+function drawOncomingFront(cx,baseY,s,typ,color){var d=dims(typ),w=d[0]*s*PPU,h=d[1]*s*PPU;if(w<4)return;
+ var xL=cx-w/2,xR=cx+w/2,yTop=baseY-h;
+ ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(cx,baseY,w*0.55,h*0.07,0,0,6.283);ctx.fill();
+ var g=ctx.createLinearGradient(0,yTop,0,baseY);g.addColorStop(0,shade(color,-0.05));g.addColorStop(1,shade(color,-0.3));
+ ctx.fillStyle=g;ctx.fillRect(xL+w*0.03,yTop+h*0.32,w*0.94,h*0.65);
+ ctx.fillStyle=shade(color,-0.12);ctx.beginPath();ctx.moveTo(xL+w*0.14,yTop+h*0.38);ctx.lineTo(xL+w*0.19,yTop);
+ ctx.lineTo(xR-w*0.19,yTop);ctx.lineTo(xR-w*0.14,yTop+h*0.38);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#1c2c40";ctx.beginPath();ctx.moveTo(xL+w*0.2,yTop+h*0.36);ctx.lineTo(xL+w*0.23,yTop+h*0.04);
+ ctx.lineTo(xR-w*0.23,yTop+h*0.04);ctx.lineTo(xR-w*0.2,yTop+h*0.36);ctx.closePath();ctx.fill();
+ var hlW=w*0.16,hlH=Math.max(2,h*0.11),hlY=yTop+h*0.55;
+ ctx.fillStyle="#fffadc";rr(xL+w*0.05,hlY,hlW,hlH,2);ctx.fill();rr(xR-w*0.05-hlW,hlY,hlW,hlH,2);ctx.fill();
+ [xL+w*0.05+hlW/2,xR-w*0.05-hlW/2].forEach(function(lx){var r=hlW*(1.5+nightAmount*1.6);
+  var gr=ctx.createRadialGradient(lx,hlY+hlH/2,0,lx,hlY+hlH/2,r);
+  gr.addColorStop(0,"rgba(255,250,220,"+(0.45+nightAmount*0.5).toFixed(2)+")");gr.addColorStop(1,"rgba(255,250,220,0)");
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,hlY+hlH/2,r,0,6.283);ctx.fill()});}
+function playerScreen(camX){
+ var hudB=$("hudBottom"),reserve=(hudB?hudB.offsetHeight:96)+16;
+ var baseY=Math.min(H-reserve,H*0.9);
+ var w=Math.max(66,Math.min(118,W*0.19,H*0.17));
+ var s=w/(2.8*PPU),h=1.9*s*PPU;
+ var cx=project(player.x,PLAYER_Z,camX).x;
+ cx=Math.max(w/2+8,Math.min(W-w/2-8,cx));
+ return{cx:cx,baseY:baseY,w:w,h:h,s:s,reserve:reserve};
+}
+function drawPlayerHero(camX){
+ /* Spielerwagen: IMMER zuletzt (oberste Fahrzeug-Ebene), groß im unteren
+    Drittel, oberhalb des unteren HUD – in jedem Zustand sichtbar. */
+ var ps=playerScreen(camX),baseY=ps.baseY,wTarget=ps.w,s=ps.s,h=ps.h,cx=ps.cx;
+ var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ var bob=(!reduced&&player.kmh>5)?Math.sin(performance.now()/280)*0.35:0;
+ var pulse=reduced?0.5:0.5+0.5*Math.sin(performance.now()/900);
+ /* Unterleuchten + Schatten */
+ var ug=ctx.createRadialGradient(cx,baseY+4,4,cx,baseY+4,wTarget*0.72);
+ ug.addColorStop(0,"rgba(60,190,255,"+(0.34+0.16*pulse).toFixed(2)+")");ug.addColorStop(1,"rgba(60,190,255,0)");
+ ctx.fillStyle=ug;ctx.beginPath();ctx.ellipse(cx,baseY+4,wTarget*0.72,h*0.2,0,0,6.283);ctx.fill();
+ ctx.strokeStyle="rgba(255,196,40,"+(0.45+0.4*pulse).toFixed(2)+")";ctx.lineWidth=2.4;
+ ctx.beginPath();ctx.ellipse(cx,baseY+4,wTarget*(0.56+0.035*pulse),h*0.16,0,0,6.283);ctx.stroke();
+ drawVehicleRear(cx,baseY+bob,s,"car","#1473e6",{blinkDir:player.blinkDir,blinkTimer:player.blinkTimer,braking:player.braking,plate:"KI 2026",hero:true});
+ if(state!=="START")return;
+ /* Label nur vor dem Start, danach freie Sicht */
+ var label="▼ DEIN AUTO";ctx.font="900 12px system-ui,sans-serif";
+ var lw=ctx.measureText(label).width+22,lx=Math.max(6,Math.min(W-lw-6,cx-lw/2)),ly=Math.max(8,baseY-h-34+bob);
+ if(state==="QUIZ"||state==="RESULT"||state==="GAMEOVER"){
+  ly=baseY-h/2-11+bob;
+  lx=(cx>W/2)?Math.max(6,cx-wTarget/2-lw-8):Math.min(W-lw-6,cx+wTarget/2+8);}
+ ctx.fillStyle="rgba(255,178,0,.96)";rr(lx,ly,lw,22,11);ctx.fill();
+ ctx.strokeStyle="rgba(20,14,0,.55)";ctx.lineWidth=1.4;ctx.stroke();
+ ctx.fillStyle="#1a1200";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,lx+lw/2,ly+11.5);
+}
+var camSmooth=null;
+function render(){var pal=palette();var camTarget=player.x*0.72-0.6;
+ if(camSmooth===null)camSmooth=camTarget;camSmooth+=(camTarget-camSmooth)*0.045;var camX=camSmooth;
+ ctx.save();if(shake>0.2)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+ ctx.fillStyle="#05070c";ctx.fillRect(-30,-30,W+60,H+60);
+ drawSky(pal,camX);
+ var gg=ctx.createLinearGradient(0,HORIZON,0,H);gg.addColorStop(0,pal.grassTop);gg.addColorStop(1,pal.grassBot);
+ ctx.fillStyle=gg;ctx.fillRect(-30,HORIZON,W+60,H-HORIZON+30);
+ roadPoly(-22.5,-8.8,camX,pal);           /* Gegenfahrbahn */
+ roadPoly(-6,8.8,camX,pal);               /* unsere Fahrbahn + Standstreifen */
+ solidLine(-5.8,camX,3);solidLine(5.8,camX,4);dashedLine(-2,camX);dashedLine(2,camX);
+ solidLine(-9,camX,3);solidLine(-22.3,camX,3);dashedLine(-13,camX);dashedLine(-17,camX);
+ guardrail(-6.5,camX);guardrail(-8.3,camX);guardrail(9.2,camX);
+ /* Tiefen-Nebel am Horizont */
+ var fog=ctx.createLinearGradient(0,HORIZON-6,0,HORIZON+H*0.16);
+ fog.addColorStop(0,"rgba(242,166,90,"+(0.34*(1-nightAmount)+0.1).toFixed(2)+")");fog.addColorStop(1,"rgba(242,166,90,0)");
+ ctx.fillStyle=fog;ctx.fillRect(0,HORIZON-6,W,H*0.16+6);
+ trees.slice().sort(function(a,b){return b.z-a.z}).forEach(function(tr){
+  if(tr.z>360||tr.z<-8)return; /* Culling */
+  var wx=tr.side>0?10.5+tr.off:-24-tr.off;var p=project(wx,tr.z,camX);if(p.y>=HORIZON)drawTree(p.x,p.y,p.s,tr)});
+ poles.forEach(function(pole){if(pole.z>440||pole.z<-8)return;
+  var wx=pole.side>0?10:-23.4;var p=project(wx,pole.z,camX);
+  if(p.y>=HORIZON)drawPole(p.x,p.y,p.s,pole.side)});
+ signs.forEach(function(s){if(s.z<520)drawSign(s,camX)});
+ var sprites=[];
+ cars.forEach(function(c){if(c.z>-25&&c.z<540)sprites.push({z:c.z,kind:"car",d:c})});
+ oncoming.forEach(function(c){if(c.z>-25&&c.z<560)sprites.push({z:c.z,kind:"oncoming",d:c})});
+ gantries.forEach(function(g){if(g.z>-8&&g.z<700)sprites.push({z:g.z,kind:"gantry",d:g})});
+ if(police.active)sprites.push({z:police.z,kind:"police"});
+ sprites.sort(function(a,b){return b.z-a.z});
+ sprites.forEach(function(sp){
+  if(sp.kind==="gantry"){drawGantry(sp.d,camX);return}
+  if(sp.kind==="police"){var pp=project(police.x,Math.max(4,police.z),camX);
+   var ps2=playerScreen(camX),pw2=ps2.w*1.02,pscale=pw2/(2.8*PPU);
+   var pbaseY=Math.min(pp.y,ps2.baseY+5);
+   var pcx=pp.x,sep=(ps2.w+pw2)*0.44;
+   if(Math.abs(pcx-ps2.cx)<sep)pcx=ps2.cx+(pcx<ps2.cx?-sep:sep);
+   pcx=Math.max(pw2/2+5,Math.min(W-pw2/2-5,pcx));
+   /* Blaulicht-Reflexion auf der Fahrbahn */
+   var bp=0.5+0.5*Math.sin(performance.now()/130);
+   var bg2=ctx.createRadialGradient(pcx,pbaseY+3,2,pcx,pbaseY+3,pw2*1.25);
+   bg2.addColorStop(0,"rgba(50,130,255,"+(0.32+0.3*bp).toFixed(2)+")");bg2.addColorStop(1,"rgba(50,130,255,0)");
+   ctx.fillStyle=bg2;ctx.beginPath();ctx.ellipse(pcx,pbaseY+3,pw2*1.25,pw2*0.3,0,0,6.283);ctx.fill();
+   drawVehicleRear(pcx,pbaseY,pscale,"police","#dfe3e8",{braking:player.kmh<5,plate:"POL 110"});return}
+  var c=sp.d,pr=project(c.x,c.z,camX);if(pr.y<HORIZON)return;
+  if(sp.kind==="oncoming")drawOncomingFront(pr.x,pr.y,pr.s,c.typ,c.color);
+  else drawVehicleRear(pr.x,pr.y,pr.s,c.typ,c.color,{blinkDir:c.blinkDir,blinkTimer:c.blinkTimer,braking:c.braking,plate:c.plate,logo:c.logo})});
+ /* Partikel (Pool): Abgas / Gischt hinter dem Spielerwagen */
+ particles.forEach(function(q){if(q.life<=0)return;var pp2=project(q.x,Math.max(2.5,q.z),camX);
+  ctx.globalAlpha=0.32*(q.life/q.max);ctx.fillStyle=rainMode?"#bcd6f2":"#9aa7b5";
+  ctx.beginPath();ctx.arc(pp2.x,pp2.y-2,Math.max(1.2,q.size*pp2.s*PPU*0.16),0,6.283);ctx.fill()});
+ ctx.globalAlpha=1;
+ /* Tempo-Streifen an den Rändern (Motion-Feedback) */
+ if(player.kmh>70&&(state==="RUNNING"||state==="START"||state==="POLICE")){
+  ctx.strokeStyle="rgba(200,225,255,"+Math.min(0.09,(player.kmh-70)/700).toFixed(2)+")";ctx.lineWidth=2;ctx.beginPath();
+  for(var i=0;i<10;i++){var side=i%2?1:-1;var sx=side<0?8+(i*13)%34:W-8-(i*17)%34;
+   var sy=((i*113+roadScroll*26)%(H*0.9))+H*0.08;var len=26+player.kmh*0.32;
+   ctx.moveTo(sx,sy);ctx.lineTo(sx,sy+len)}
+  ctx.stroke()}
+ if(rainMode){ctx.strokeStyle="rgba(180,205,235,.42)";ctx.lineWidth=1.2;ctx.beginPath();
+  rainDrops.forEach(function(d){var x=d.x*W,y=d.y*H;ctx.moveTo(x,y);ctx.lineTo(x-2,y+d.len)});ctx.stroke();
+  ctx.fillStyle="rgba(20,40,70,.13)";ctx.fillRect(0,0,W,H)}
+ /* Spielerwagen ganz zuletzt: nie verdeckt, auch nicht im Quiz-Stopp */
+ drawPlayerHero(camX);
+ if(flashRed>0){ctx.fillStyle="rgba(255,40,40,"+(flashRed*0.4).toFixed(3)+")";ctx.fillRect(0,0,W,H)}
+ ctx.restore();}
+
+
+/* ---------- HUD ---------- */
+var hudTimer=0;
+function updateHud(force){var now=performance.now();if(!force&&now-hudTimer<130)return;hudTimer=now;
+ $("hudScore").textContent=score;$("hudKm").textContent=km.toFixed(1).replace(".",",")+" km";
+ $("hudFlens").textContent=flens+" Pkt.";$("hudSpeed").textContent=Math.round(player.kmh);
+ var bl=player.blinkDir!==0&&blinkOn(player.blinkTimer);
+ document.querySelector(".blinkers").classList.toggle("show",player.blinkDir!==0);
+ $("blinkL").className="blink"+(bl&&player.blinkDir<0?" on":"");
+ $("blinkR").className="blink"+(bl&&player.blinkDir>0?" on":"");
+ if(bl&&!lastBlinkPhase)AU.tick();lastBlinkPhase=bl;
+ for(var i=0;i<3;i++)$("chip"+i).className="lanechip"+(player.lane===i&&Math.abs(player.x-LANE_X[i])<2.2?" aktiv":"");
+ var dots=$("hudDots");var html="<span>Entscheidungen:</span>";
+ for(var d=0;d<5;d++){var cls=results[d]||(d===decisionsDone&&(state==="RUNNING"||state==="QUIZ")?"now":"");
+  html+='<span class="dot '+cls+'"></span>'}
+ dots.innerHTML=html+"<span>"+decisionsDone+"/5</span>";
+ var ahead=carAhead(player.lane,PLAYER_Z),soll=Math.max(10,player.kmh/2);
+ if(ahead){var gapM=Math.max(0,(ahead.z-PLAYER_Z)*1.35);
+  $("distLabel").textContent="Abstand "+Math.round(gapM)+" m · Soll "+Math.round(soll)+" m (halber Tacho)";
+  var ratio=Math.min(1,gapM/(soll*1.8));$("distFill").style.width=(ratio*100)+"%";
+  $("distFill").style.background=gapM>=soll?"#2ecc71":gapM>=soll*0.6?"#f1c40f":"#e74c3c";
+  $("distSoll").style.left=(100/1.8)+"%";
+ }else{$("distLabel").textContent="Abstand: frei · Soll: halber Tacho ("+Math.round(soll)+" m)";
+  $("distFill").style.width="100%";$("distFill").style.background="#2ecc71"}
+ var laneName=["linke Spur (Überholen)","Mittelspur","rechte Spur"][player.lane],status;
+ if(state==="QUIZ")status="⏸ Entscheidung! Die Szene ist eingefroren.";
+ else if(state==="POLICE")status="🚔 Polizei hinter dir – du wirst auf den Standstreifen gelotst …";
+ else if(player.x>6.4)status="🅿️ Auf dem Standstreifen";
+ else if(player.blinkDir<0)status="⚠️ Blinker links — Überholvorgang";
+ else if(player.blinkDir>0)status="⚠️ Blinker rechts — Einscheren";
+ else if(player.braking)status="🛑 Bremsung — Abstand sichern";
+ else if(player.lane===2)status="✅ Rechtsfahrgebot eingehalten";
+ else if(player.lane===0)status="🏎️ Überholvorgang auf linker Spur";
+ else status="🏎️ Auf der Mittelspur unterwegs";
+ $("statusLine").textContent="📍 "+laneName+" — "+status+(paused?" · ⏸ pausiert":"");}
+
+/* ---------- Module / Paywall / UI ---------- */
+function renderModules(){var grid=$("moduleGrid");grid.innerHTML="";
+ MODULES.forEach(function(mod){var locked=!mod.free&&!demoUnlocked;
+  var card=document.createElement("div");card.className="mod-card";
+  var tag=mod.free?'<span class="tag">Kostenlos</span>':demoUnlocked?'<span class="tag unlocked">Demo freigeschaltet</span>':'<span class="tag premium">Premium · 1,99 €</span>';
+  card.innerHTML=tag+"<h3></h3><p></p>";
+  card.querySelector("h3").textContent=mod.name;card.querySelector("p").textContent=mod.desc;
+  var b=document.createElement("button");b.className="btn"+(locked?" amber":"");
+  b.textContent=locked?"🔒 Freischalten":"▶ "+(mod.id===0?"Testfahrt starten":"Modul starten");
+  b.addEventListener("click",function(){if(locked)openPaywall(mod.name,mod);else startModule(mod)});
+  card.appendChild(b);grid.appendChild(card)});}
+function openPaywall(title,mod){pendingModule=mod;
+ $("paywallTitle").textContent=title;
+ $("paywallText").textContent=title==="Komplett-Pass"?"Alle 6 Module, einmalig 7,99 €, kein Abo.":"Einzelmodul 1,99 € – oder gleich der Komplett-Pass für 7,99 € (alle Module, kein Abo).";
+ $("paywallModal").classList.add("show")}
+document.querySelectorAll("[data-paywall]").forEach(function(b){b.addEventListener("click",function(){openPaywall(b.getAttribute("data-paywall"),null)})});
+document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){
+ $("paywallModal").classList.remove("show");$("legalModal").classList.remove("show")})});
+$("btnDemoUnlock").addEventListener("click",function(){demoUnlocked=true;renderModules();
+ $("paywallModal").classList.remove("show");toast("🔓 Demo-Freischaltung aktiv – alle Module testbar (nur diese Sitzung)","good");
+ if(pendingModule){var m=pendingModule;pendingModule=null;startModule(m)}});
+var LEGAL={impressum:["Impressum","Platzhalter: Hier stehen später Name, Anschrift und Kontakt des Betreibers gemäß § 5 DDG. Diese Demo erhebt keine Daten und verkauft nichts."],
+datenschutz:["Datenschutz","Platzhalter: Diese Demo speichert keine personenbezogenen Daten, setzt keine Cookies und sendet nichts an einen Server. Vor einem echten Launch wird hier die vollständige Datenschutzerklärung veröffentlicht."]};
+document.querySelectorAll("[data-legal]").forEach(function(b){b.addEventListener("click",function(){
+ var l=LEGAL[b.getAttribute("data-legal")];$("legalTitle").textContent=l[0];$("legalText").textContent=l[1];
+ $("legalModal").classList.add("show")})});
+$("b2bForm").addEventListener("submit",function(e){e.preventDefault();
+ $("b2bNote").textContent="✅ Danke für dein Interesse! (Demo-Platzhalter: Es wurde nichts gesendet oder gespeichert – beim echten Launch geht die Anfrage direkt ans Team.)";
+ toast("🏫 B2B-Anfrage vorgemerkt (Demo)","good")});
+$("btnStartBig").addEventListener("click",function(){startModule(currentModule.free?currentModule:MODULES[0])});
+$("btnModulesJump").addEventListener("click",function(){document.getElementById("module").scrollIntoView({behavior:"smooth"})});
+$("btnStart").addEventListener("click",function(){AU.init();
+ if(state==="START"||state==="GAMEOVER"||state==="RESULT")startModule(currentModule);
+ else if(state==="RUNNING"||state==="POLICE"){paused=!paused;
+  $("btnStart").textContent=paused?"▶ Weiter":"⏸ Pause";updateHud(true)}});
+$("btnPause").addEventListener("click",function(){if(state==="RUNNING"||state==="POLICE"){
+ paused=!paused;$("btnPause").textContent=paused?"▶ Weiter":"⏸ Pause";updateHud(true)}});
+$("btnReset").addEventListener("click",function(){state="START";paused=false;applyModule(currentModule);resetRun();seedTraffic();
+ $("quizOverlay").classList.remove("show");$("resultOverlay").classList.remove("show");$("startOverlay").classList.add("show");
+ $("btnStart").textContent="▶ Start";toast("↺ Zurückgesetzt – bereit für die Testfahrt","good")});
+$("btnTurbo").addEventListener("click",function(){turbo=!turbo;$("btnTurbo").classList.toggle("active",turbo);
+ toast(turbo?"⏩ Turbo an – Zeit läuft schneller":"⏩ Turbo aus","good")});
+$("btnRain").addEventListener("click",function(){rainMode=!rainMode;$("btnRain").classList.toggle("active",rainMode);
+ toast(rainMode?"🌧️ Regen an – Abstand vergrößern!":"☀️ Regen aus","good")});
+$("btnNight").addEventListener("click",function(){var night=nightTarget<0.6;nightTarget=night?1:0.15;
+ $("btnNight").classList.toggle("active",night);toast(night?"🌙 Nachtfahrt – Fernlicht nur ohne Blenden":"🌇 Abendrot","good")});
+$("btnSound").addEventListener("click",function(){soundOn=!soundOn;$("btnSound").textContent=soundOn?"🔊":"🔇";
+ $("btnSound").classList.toggle("active",!soundOn);if(soundOn)AU.init()});
+document.addEventListener("click",function(){AU.init()},{once:true});
+
+/* ---------- Loop & Init ---------- */
+var lastT=0,acc=0,STEP=1/60;
+function loop(t){requestAnimationFrame(loop);if(!lastT)lastT=t;
+ var dt=Math.min(0.12,(t-lastT)/1000);lastT=t;acc+=dt;
+ var n=0;while(acc>=STEP&&n<4){update(STEP);acc-=STEP;n++}
+ if(n===4)acc=0; /* Spiral-of-Death vermeiden */
+ render();updateHud(false)}
+resize();initScenery();seedTraffic();applyModule(MODULES[0]);resetRun();player.kmh=112;renderModules();
+setTimeout(resize,200);setTimeout(resize,700);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
