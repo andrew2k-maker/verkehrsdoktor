@@ -223,7 +223,7 @@ footer button{background:none;border:0;color:#8fc0ff;font-weight:700;padding:10p
 .blinkers{opacity:0;transition:opacity .25s;padding:5px 8px}
 .blinkers.show{opacity:1}
 .lanechips,.distbox,.statusline{display:none!important}
-#btnPause,#btnModulesJump{display:none!important}
+#btnModulesJump{display:none!important}
 .controls{gap:6px;align-items:center}
 .ctl{min-height:42px;padding:8px 13px;font-size:13.5px}
 #btnStart{min-width:118px;font-weight:800}
@@ -305,13 +305,28 @@ button,a{touch-action:manipulation}
  #quizOverlay .opt{min-height:48px}
 }
 
-/* ===== Kompakte Steuerungsleiste: alle Knöpfe in einer Reihe ===== */
-.controls{display:flex;flex-wrap:nowrap!important;align-items:center;gap:5px;padding:8px 0 4px}
-.controls .ctl{flex:1 1 0;min-width:0;min-height:44px;padding:7px 4px;font-size:15px;white-space:nowrap}
-#btnStart{flex:1.55 1 0;min-width:0;font-size:14px;font-weight:850}
-#btnTurbo{flex:1 1 0!important;min-width:0!important;font-size:18px!important;font-weight:850;padding:7px 3px!important}
+/* ===== Steuerung kompakt: ausschließlich kleine Symboltasten in EINER Zeile ===== */
+.controls{
+  display:flex!important; flex-flow:row nowrap!important; align-items:center;
+  justify-content:flex-start; gap:4px; padding:6px 0 4px;
+  max-width:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+}
+.controls::-webkit-scrollbar{display:none}
+.controls .ctl{
+  box-sizing:border-box; display:inline-flex; flex:0 0 36px!important;
+  align-items:center; justify-content:center; width:36px!important;
+  min-width:36px!important; max-width:36px!important;
+  height:36px!important; min-height:36px!important; max-height:36px!important;
+  padding:0!important; margin:0; border-radius:9px;
+  font-size:18px!important; line-height:1; white-space:nowrap;
+}
+.controls #btnStart{font-size:18px!important;font-weight:800}
+.controls #btnTurbo{font-size:19px!important;font-weight:850}
 #btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d);color:#111;border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,178,0,.2)}
-@media(max-width:640px){.controls{gap:4px;padding:7px 0 4px}.controls .ctl{min-height:42px;padding:6px 2px;font-size:14px}#btnStart{flex:1.5 1 0;font-size:13px}#btnTurbo{font-size:18px!important}}
+@media(max-width:380px){
+  .controls{gap:3px}
+  .controls .ctl{flex-basis:33px!important;width:33px!important;min-width:33px!important;max-width:33px!important;height:33px!important;min-height:33px!important;max-height:33px!important;font-size:17px!important}
+}
 </style>
 </head>
 <body>
@@ -358,8 +373,8 @@ button,a{touch-action:manipulation}
 <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true"><div class="card" id="resultCard"></div></div>
 </div></div>
 <div class="controls" aria-label="Spielsteuerung">
-<button class="ctl" id="btnStart">▶ Start</button>
-<button class="ctl" id="btnPause">⏸ Pause</button>
+<button class="ctl" id="btnStart" title="Start" aria-label="Start">▶</button>
+<button class="ctl" id="btnPause" title="Pause" aria-label="Pause">⏸</button>
 <button class="ctl" id="btnReset" title="Reset" aria-label="Reset">↺</button>
 <button class="ctl" id="btnTurbo" title="Schildkrötenmodus einschalten" aria-label="Schildkrötenmodus einschalten">🐢</button>
 <button class="ctl" id="btnRain" title="Regen" aria-label="Regen">🌧️</button>
