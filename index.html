@@ -574,7 +574,7 @@ function pickType(lane){var r=Math.random();
  if(lane===2){if(r<0.24)return"truck";if(r<0.34)return"bus";if(r<0.54)return"van";if(r<0.67)return"trailer";if(r<0.84)return"caddy";return"car"}
  if(r<0.09)return"truck";if(r<0.17)return"bus";if(r<0.39)return"van";if(r<0.53)return"trailer";if(r<0.75)return"caddy";return"car"}
 function speedFor(typ,lane){
- if(typ==="truck")return rnd(88,92);
+ if(typ==="truck")return rnd(78,80);
  if(typ==="bus")return rnd(98,102);
  if(typ==="trailer")return rnd(88,100);
  if(typ==="van")return lane===2?rnd(98,112):lane===1?rnd(108,122):rnd(118,130);
@@ -962,7 +962,7 @@ var Director={
  },
  spawnActor:function(lane,z,typ,kmh,opts){
   opts=opts||{};
-  var c={lane:lane,x:LANE_X[lane],z:z,typ:typ,kmh:kmh,
+  var c={lane:lane,x:LANE_X[lane],z:z,typ:typ,kmh:typ==="truck"?Math.min(80,kmh):kmh,
    color:typ==="truck"?pick(TRUCK_COLORS):pick(CAR_COLORS),
    blinkDir:opts.blinkDir||0,blinkTimer:opts.blinkDir?999:0,pendingLane:lane,
    think:999,braking:!!opts.braking,plate:"VD "+Math.floor(rnd(100,999)),
