@@ -115,6 +115,7 @@ footer button{background:none;border:0;color:#8fc0ff;font-weight:700;padding:10p
 .eval-grid b{display:block;font-size:19px}.eval-grid span{font-size:12px;color:var(--muted)}
 @media(max-width:640px){#stage{min-height:540px;height:min(80vh,620px)}.hud-top{max-width:calc(100% - 100px);padding:8px 10px}.limit{width:52px;height:52px;font-size:17px;border-width:6px}.lanechips{display:none}.speed{font-size:24px}.nav-links a{padding:9px 8px;font-size:13px}.overlay{padding-bottom:132px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.learning-profile{margin:12px 0;padding:13px;border:1px solid rgba(140,205,255,.25);border-radius:13px;background:rgba(255,255,255,.035)}.learning-profile> b{display:block;margin-bottom:6px}.learning-profile .eval-grid{margin:8px 0}
 
 /* ===== v2: Spielerwagen-Sichtbarkeit, Neon-Glas-HUD, mobile-first ===== */
 .hero h1 .hl{background:linear-gradient(92deg,#ffd34d,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -544,6 +545,35 @@ function initScenery(){trees=[];poles=[];signs=[];gantries=[];clouds=[];stars=[]
 function seedTraffic(){cars=[];oncoming=[];
  [70,120,175,235].forEach(function(z){spawnCar(z)});[95,160,215].forEach(function(z){spawnOncoming(z)});}
 
+/* ---------- Lernprofil (lokal, ohne Konto/Server) ---------- */
+var LEARNING_KEY="verkehrsdoktor.learning.v1";
+function loadLearningProfile(){
+ try{var raw=localStorage.getItem(LEARNING_KEY);var p=raw?JSON.parse(raw):null;
+  return p&&p.scenarios&&typeof p.scenarios==="object"?p:{version:1,scenarios:{},runs:0,bestScore:0}}
+ catch(e){return{version:1,scenarios:{},runs:0,bestScore:0}}
+}
+var learningProfile=loadLearningProfile();
+function saveLearningProfile(){
+ try{localStorage.setItem(LEARNING_KEY,JSON.stringify(learningProfile))}
+ catch(e){/* Privater Modus oder voller Speicher: Spiel bleibt nutzbar. */}
+}
+function recordLearningAnswer(s,correct){
+ var item=learningProfile.scenarios[s.id]||{attempts:0,correct:0,lastAt:null};
+ item.attempts++;if(correct)item.correct++;item.lastAt=new Date().toISOString();
+ learningProfile.scenarios[s.id]=item;saveLearningProfile();
+}
+function learningSummaryHtml(){
+ var entries=SCENARIOS.map(function(s){var p=learningProfile.scenarios[s.id]||{attempts:0,correct:0};
+  return{scenario:s,attempts:p.attempts,rate:p.attempts?p.correct/p.attempts:null}});
+ var seen=entries.filter(function(e){return e.attempts>0});
+ if(!seen.length)return '<p class="note">Dein Lernprofil startet mit dieser Runde. Deine Antworten werden nur auf diesem Gerät gespeichert.</p>';
+ var weakest=seen.filter(function(e){return e.rate!==null}).sort(function(a,b){return a.rate-b.rate||b.attempts-a.attempts})[0];
+ var accuracy=Math.round(seen.reduce(function(n,e){return n+e.rate},0)/seen.length*100);
+ var weakText=weakest?weakest.scenario.titel+" ("+Math.round(weakest.rate*100)+" % richtig)": "Noch keine Auswertung";
+ return '<div class="eval-grid"><div><b>'+seen.length+'/'+SCENARIOS.length+'</b><span>Szenarien geübt</span></div><div><b>'+accuracy+' %</b><span>Trefferquote</span></div></div>'+
+ '<p class="note">Als Nächstes lohnt sich eine Wiederholung von: <b style="color:#fff">'+weakText+'</b>. Das Lernprofil bleibt lokal auf diesem Gerät.</p>';
+}
+
 /* ---------- Spielablauf ---------- */
 function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});
  var q=[],last=null;while(q.length<5){var sh=shuffle(pool);for(var i=0;i<sh.length&&q.length<5;i++){if(sh[i]===last)continue;q.push(sh[i]);last=sh[i]}}return q}
@@ -569,6 +599,7 @@ function openQuiz(){state="QUIZ";currentScenario=queue[decisionsDone];var s=curr
   b.addEventListener("click",function(){answer(i)});box.appendChild(b)});
  $("quizOverlay").classList.add("show");$("quizOverlay").querySelector(".card").scrollTop=0;AU.beep(520,0.12);}
 function answer(i){var s=currentScenario,sev=s.schwere[i];$("quizOverlay").classList.remove("show");
+ recordLearningAnswer(s,sev==="ok");
  if(sev==="ok"){score+=100;results.push("done");decisionsDone++;AU.beep(880,0.18);
   toast("✅ Richtig – "+s.titel+" ("+s.stvo+") · +100 Punkte","good");
   if(decisionsDone>=5){state="RESULT";setTimeout(showComplete,900)}else{state="RUNNING";nextDecision=runTime+rnd(45,60);approachWarned=false}
@@ -600,11 +631,13 @@ function showGameOver(){var s=seq.scenario;state="GAMEOVER";$("hudLicense").text
 function shareResult(text){if(navigator.share){navigator.share({title:"Verkehrsdoktor",text:text}).catch(function(){copyText(text)})}else copyText(text)}
 function copyText(text){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast("📋 Ergebnis kopiert – jetzt überall einfügen","good")},function(){toast(text,"bad")})}else toast(text,"bad")}
 function showComplete(){state="RESULT";var correct=results.filter(function(r){return r==="done"}).length;
+ learningProfile.runs=(learningProfile.runs||0)+1;learningProfile.bestScore=Math.max(learningProfile.bestScore||0,score);saveLearningProfile();
  var grade=correct===5?"🏆 Perfekt – Fahrlehrer-Niveau!":correct>=4?"🎉 Stark gefahren!":correct>=3?"✅ Geschafft – mit Luft nach oben":"🏁 Angekommen, aber die Polizei kennt dich jetzt";
  var shareText="Ich habe die Etappe im Verkehrsdoktor mit "+score+" Punkten geschafft ("+correct+"/5 Entscheidungen richtig) – schaffst du es bis nach Hause? 🏁";
  var conversion=currentModule.free?'<p class="conv-text"><b style="color:#fff">Bereit für mehr?</b> Reißverschluss, Drängler, Nacht &amp; Regen warten in den Premium-Modulen – Einzelmodul 1,99 € oder Komplett-Pass 7,99 €, ohne Abo.</p><button class="btn amber" id="btnConvert">🔓 Premium-Module ansehen</button> ':'';
  $("resultCard").innerHTML='<div class="kicker">Etappe abgeschlossen · '+currentModule.name+'</div><h2>'+grade+'</h2>'+
  '<div class="eval-grid"><div><b>'+score+'</b><span>Punkte</span></div><div><b>'+correct+'/5</b><span>Entscheidungen richtig</span></div>'+
+ '<div class="learning-profile"><b>📘 Dein Lernprofil</b>'+learningSummaryHtml()+'</div>'+
  '<div><b>'+km.toFixed(1).replace(".",",")+' km</b><span>Strecke</span></div><div><b>'+flens+'</b><span>Punkte in Flensburg</span></div></div>'+conversion+
  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="btnAgain">↺ Nochmal fahren</button>'+
  '<button class="btn ghost" id="btnShare2">📣 Ergebnis teilen</button><button class="btn ghost" id="btnMods2">🧭 Module</button></div>';
