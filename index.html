@@ -632,13 +632,13 @@ function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(
 function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;activeLimit=mod.limit;speedZoneIndex=0;
  $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=activeLimit;
  $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
-function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;activeLimit=currentModule.limit;speedZoneIndex=0;nextSpeedZone=38;nextCruiseVariation=rnd(7,12);cruiseOffset=rnd(-2,2);$("limitSign").textContent=activeLimit===0?"∞":activeLimit;$("eventCue").classList.remove("show");$("eventCue").textContent="";previewScenario=null;
+function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;activeLimit=currentModule.limit;speedZoneIndex=0;nextSpeedZone=38;nextCruiseVariation=rnd(7,12);cruiseOffset=rnd(-2,2);$("limitSign").textContent=activeLimit===0?"∞":activeLimit;$("eventCue").classList.remove("show");$("eventCue").textContent="";previewScenario=null;Director.reset();
  player.lane=2;player.x=4;player.targetX=4;player.blinkDir=0;player.blinkTimer=0;player.kmh=Math.min(90,currentModule.limit);brakeSoundCooldown=0;
  $("hudLicense").textContent="🪪 Führerschein: gültig";updateHud(true)}
 function startModule(mod){AU.init();if(AU.ctx&&AU.ctx.resume)AU.ctx.resume();applyModule(mod);queue=buildQueue(mod);resetRun();
  state="RUNNING";paused=false;$("btnPause").textContent="⏸ Pause";
  $("startOverlay").classList.remove("show");$("resultOverlay").classList.remove("show");$("quizOverlay").classList.remove("show");
- toast("🏁 "+mod.name+" – genieß die Fahrt, erste Entscheidung in ca. 25 Sekunden","good");$("btnStart").textContent="⏸ Pause";
+ toast("🏁 "+mod.name+" – genieß die Fahrt, der Director meldet sich, sobald sich eine Situation ergibt","good");$("btnStart").textContent="⏸ Pause";
  document.getElementById("spiel").scrollIntoView({behavior:"smooth",block:"nearest"});}
 function toast(msg,cls){var t=$("toast");t.textContent=msg;t.className="toast show "+(cls||"");
  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
@@ -669,6 +669,155 @@ s23:"Du bemerkst erst spät, dass deine gewünschte Autobahnausfahrt bereits hin
 s24:"🚨 Aus dem Motorraum steigt plötzlich Qualm auf. Du bist auf der Autobahn unterwegs.",
 s25:"✅ Du hast sicher auf dem Standstreifen angehalten und den Motor abgestellt. Der Verkehr rauscht dicht an dir vorbei."
 };
+
+/* ---------- Director-System: ereignisgesteuerte Lernsituationen ----------
+   Überwacht kontinuierlich Fahr- und Umgebungsdaten (Tempo, Abstand,
+   Schließgeschwindigkeit, Verkehrsdichte, Regen, Nacht, Limit, Lernprofil).
+   Überschreitet ein Trigger-Score die Schwelle (oder läuft die Ruhezeit ab),
+   wählt der Director die am besten zur Lage passende Frage aus dem Regelpool,
+   baut die Szene mit echten Fahrzeugen auf dem Canvas auf, friert das Bild
+   kurz ein und öffnet dann die dreiteilige Quizfrage. Kein fester Timer. */
+var Director={
+ phase:"observe", /* observe -> staging -> freeze -> quiz */
+ nextAt:22,stageT:0,freezeT:0,scenario:null,envBackup:null,lastTrigger:0,
+ reset:function(){this.phase="observe";this.nextAt=22;this.stageT=0;this.freezeT=0;this.scenario=null;this.envBackup=null},
+ schedule:function(delay){this.phase="observe";this.scenario=null;this.nextAt=runTime+delay;approachWarned=false},
+ timeScale:function(){if(this.phase==="freeze")return Math.max(0.04,1-this.freezeT/0.85);if(this.phase==="staging")return 0.85;return 1},
+ telemetry:function(){
+  var ahead=carAhead(player.lane,PLAYER_Z);
+  var near=cars.filter(function(c){return c.z>PLAYER_Z&&c.z<PLAYER_Z+210}).length;
+  return{speed:player.kmh,lane:player.lane,gap:ahead?(ahead.z-PLAYER_Z)*1.35:999,
+   closing:ahead?player.kmh-ahead.kmh:0,aheadType:ahead?ahead.typ:null,
+   density:near,rain:rainMode,night:nightAmount,limit:activeLimit,
+   overLimit:activeLimit>0&&player.kmh>activeLimit+4};
+ },
+ triggerScore:function(t){
+  var score=Math.min(0.35,t.density*0.055);
+  if(t.gap<95&&t.closing>8)score+=0.32;
+  if(t.aheadType==="truck"||t.aheadType==="bus")score+=0.14;
+  if(t.rain)score+=0.15;
+  if(t.night>0.6)score+=0.15;
+  if(t.overLimit)score+=0.2;
+  if(player.blinkTimer>0)score+=0.1;
+  return score;
+ },
+ fitScore:function(s,t){
+  var f=Math.random()*0.25; /* leichte Zufallsstreuung gegen Monotonie */
+  var prof=learningProfile.scenarios[s.id];
+  if(prof&&prof.attempts>0)f+=(1-prof.correct/prof.attempts)*0.9; /* Schwächen wiederholen */
+  var wet=["s12","s18","s20"],dark=["s17","s19"],dense=["s08","s13","s14","s15","s16"],
+      gap=["s09","s12"],truck=["s03","s13"],limit=["s06","s07"];
+  if(t.rain&&wet.indexOf(s.id)>=0)f+=1.2;
+  if(t.night>0.6&&dark.indexOf(s.id)>=0)f+=1.2;
+  if(t.density>=5&&dense.indexOf(s.id)>=0)f+=0.9;
+  if(t.gap<110&&t.closing>5&&gap.indexOf(s.id)>=0)f+=0.9;
+  if((t.aheadType==="truck")&&truck.indexOf(s.id)>=0)f+=0.7;
+  if(t.overLimit&&limit.indexOf(s.id)>=0)f+=0.8;
+  if(!t.rain&&wet.indexOf(s.id)>=0)f-=0.5;
+  if(t.night<=0.6&&dark.indexOf(s.id)>=0)f-=0.5;
+  return f;
+ },
+ chooseScenario:function(t){
+  if(queue[decisionsDone]&&queue[decisionsDone].id==="s25")return queue[decisionsDone];
+  var best=null,bestScore=-1e9;
+  for(var i=decisionsDone;i<queue.length;i++){
+   if(queue[i].id==="s25")continue; /* Panne-Absicherung nur direkt nach s24 */
+   var f=this.fitScore(queue[i],t);
+   if(f>bestScore){bestScore=f;best=i}
+  }
+  if(best===null)best=decisionsDone;
+  var tmp=queue[decisionsDone];queue[decisionsDone]=queue[best];queue[best]=tmp;
+  return queue[decisionsDone];
+ },
+ spawnActor:function(lane,z,typ,kmh,opts){
+  opts=opts||{};
+  var c={lane:lane,x:LANE_X[lane],z:z,typ:typ,kmh:kmh,
+   color:typ==="truck"?pick(TRUCK_COLORS):pick(CAR_COLORS),
+   blinkDir:opts.blinkDir||0,blinkTimer:opts.blinkDir?999:0,pendingLane:lane,
+   think:999,braking:!!opts.braking,plate:"VD "+Math.floor(rnd(100,999)),
+   logo:pick(["#f1c40f","#e74c3c","#3498db"]),director:true,
+   targetZ:(typeof opts.targetZ==="number"?opts.targetZ:z),holdBrake:!!opts.braking};
+  cars.push(c);return c;
+ },
+ clearLane:function(lane,maxZ){cars.forEach(function(c){if(!c.director&&c.lane===lane&&c.z<maxZ)c.z+=260})},
+ setPlayerLane:function(lane){player.lane=lane;player.targetX=LANE_X[lane];player.blinkDir=0;player.blinkTimer=0},
+ stage:function(s){
+  this.envBackup={rain:rainMode,night:nightTarget,limit:activeLimit};
+  cars=cars.filter(function(c){return !c.director});
+  var P=PLAYER_Z,v=player.kmh,id=s.id;
+  if(id==="s01"){this.setPlayerLane(1);this.clearLane(2,190);this.spawnActor(0,P+85,"car",v+35)}
+  else if(id==="s02"){this.spawnActor(0,P-10,"car",v+30,{targetZ:P-9});this.spawnActor(2,P+70,"truck",88)}
+  else if(id==="s03"){this.setPlayerLane(1);this.spawnActor(2,P+24,"truck",88,{targetZ:P+26});this.spawnActor(0,P-8,"car",v+25,{targetZ:P-8})}
+  else if(id==="s04"){this.setPlayerLane(1);this.spawnActor(0,P-13,"car",v+45,{targetZ:P-11});this.spawnActor(2,P+65,"truck",90)}
+  else if(id==="s05"){this.spawnActor(1,P+72,"car",62,{braking:true});this.spawnActor(2,P+78,"truck",58,{braking:true});this.spawnActor(0,P+88,"van",66,{braking:true})}
+  else if(id==="s06"||id==="s07"){activeLimit=80;$("limitSign").textContent=80;this.spawnActor(2,P+70,"truck",78);this.spawnActor(0,P+62,"van",80)}
+  else if(id==="s08"){this.spawnActor(0,P+58,"car",45,{braking:true});this.spawnActor(1,P+64,"caddy",42,{braking:true});this.spawnActor(2,P+60,"truck",40,{braking:true})}
+  else if(id==="s09"){this.spawnActor(player.lane,P+44,"car",Math.max(70,v-18),{braking:true})}
+  else if(id==="s10"){this.setPlayerLane(1);this.clearLane(2,190);this.spawnActor(0,P+48,"car",100)}
+  else if(id==="s11"){this.spawnActor(player.lane,P-8,"car",v+12,{targetZ:P-7.5})}
+  else if(id==="s12"){rainMode=true;this.spawnActor(player.lane,P+52,"car",Math.max(65,v-22),{braking:true})}
+  else if(id==="s13"){this.spawnActor(1,P+66,"truck",89);this.spawnActor(2,P+70,"truck",88);this.spawnActor(0,P+95,"car",120)}
+  else if(id==="s14"){for(var i=0;i<6;i++)this.spawnActor(i%3,P+52+Math.floor(i/3)*34,i%2?"caddy":"car",68+(i%3)*6,{braking:i<3})}
+  else if(id==="s15"||id==="s16"){this.spawnActor(0,P+56,"car",8,{braking:true});this.spawnActor(1,P+62,"van",6,{braking:true});this.spawnActor(2,P+58,"truck",5,{braking:true});this.spawnActor(1,P+95,"car",10,{braking:true})}
+  else if(id==="s17"){nightTarget=1;this.spawnActor(player.lane,P+58,"car",Math.max(80,v-12))}
+  else if(id==="s18"){rainMode=true;this.spawnActor(player.lane,P+72,"van",Math.max(70,v-20),{braking:true})}
+  else if(id==="s19"){nightTarget=Math.max(nightTarget,0.75);this.spawnActor(player.lane,P+50,"car",55,{braking:true})}
+  else if(id==="s20"){rainMode=true;this.spawnActor(player.lane,P+66,"car",Math.max(75,v-15))}
+  else if(id==="s21"){this.spawnActor(player.lane,P+80,"car",Math.max(85,v-8))}
+  else if(id==="s22"){this.setPlayerLane(1);this.spawnActor(2,P+34,"car",Math.max(70,v-25),{blinkDir:-1});this.spawnActor(1,P+88,"truck",90)}
+  else if(id==="s23"){signs[0].z=P+105;this.spawnActor(player.lane,P+78,"car",Math.max(85,v-10))}
+  else if(id==="s24"){this.spawnActor(player.lane,P+85,"car",Math.max(85,v-10))}
+  else if(id==="s25"){player.targetX=SHOULDER_X;this.spawnActor(2,P+38,"car",v+30,{targetZ:P+120});this.spawnActor(1,P+75,"truck",92,{targetZ:P+150})}
+  else{this.spawnActor(player.lane,P+70,"car",Math.max(80,v-15))}
+  previewScenario=s;
+  var cue=s.situation||SCENARIO_CONTEXT[s.id]||s.titel;
+  $("eventCue").textContent="⚠️ Situation voraus: "+cue;
+  $("eventCue").classList.add("show");
+ },
+ holdActors:function(){
+  cars.forEach(function(c){
+   if(!c.director)return;
+   var want=player.kmh+(c.targetZ-c.z)*1.15;
+   c.kmh=Math.max(0,Math.min(player.kmh+55,want));
+   c.braking=c.holdBrake;
+  });
+ },
+ releaseActors:function(){
+  cars.forEach(function(c){if(c.director){c.director=false;c.blinkTimer=0;c.blinkDir=0;c.kmh=speedFor(c.typ,c.lane)}});
+  if(this.envBackup){rainMode=this.envBackup.rain;nightTarget=this.envBackup.night;
+   activeLimit=this.envBackup.limit;$("limitSign").textContent=activeLimit===0?"∞":activeLimit;this.envBackup=null}
+  if(player.x>6.2){player.lane=2;player.targetX=LANE_X[2]}
+ },
+ tick:function(dt,simDt){
+  if(state!=="RUNNING"||decisionsDone>=5)return false;
+  if(this.phase==="observe"){
+   if(runTime<this.nextAt)return false;
+   var t=this.telemetry();this.lastTrigger=this.triggerScore(t);
+   /* Schwelle erreicht ODER Ruhezeit deutlich überschritten: Szene aufbauen */
+   if(this.lastTrigger>=0.55||runTime>=this.nextAt+16){
+    this.scenario=this.chooseScenario(t);
+    this.stage(this.scenario);
+    this.phase="staging";this.stageT=0;
+   }
+   return false;
+  }
+  if(this.phase==="staging"){
+   this.stageT+=simDt;this.holdActors();
+   if(this.stageT>=6.5){ /* Szene steht: Bild kurz einfrieren */
+    this.phase="freeze";this.freezeT=0;
+    $("eventCue").textContent="⏸ Situation eingefroren – deine Entscheidung:";
+    AU.beep(392,0.14);
+   }
+   return false;
+  }
+  if(this.phase==="freeze"){
+   this.freezeT+=dt;this.holdActors();
+   if(this.freezeT>=0.85){this.phase="quiz";openQuiz();return true}
+  }
+  return false;
+ }
+};
+
 function openQuiz(){state="QUIZ";$("eventCue").classList.remove("show");previewScenario=null;currentScenario=queue[decisionsDone];var s=currentScenario;
  $("quizKicker").textContent="⏸ Entscheidung "+(decisionsDone+1)+" von 5 · "+s.stvo;
  $("quizSituation").textContent=s.situation||SCENARIO_CONTEXT[s.id]||"Beobachte die Verkehrslage und entscheide."; $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
@@ -677,11 +826,11 @@ function openQuiz(){state="QUIZ";$("eventCue").classList.remove("show");previewS
   b.innerHTML='<span class="letter">'+"ABC"[i]+'</span><span></span>';b.querySelector("span:last-child").textContent=opt;
   b.addEventListener("click",function(){answer(i)});box.appendChild(b)});
  $("quizOverlay").classList.add("show");$("quizOverlay").querySelector(".card").scrollTop=0;AU.beep(520,0.12);}
-function answer(i){var s=currentScenario,sev=s.schwere[i];$("quizOverlay").classList.remove("show");
+function answer(i){var s=currentScenario,sev=s.schwere[i];$("quizOverlay").classList.remove("show");Director.releaseActors();
  recordLearningAnswer(s,sev==="ok");
  if(sev==="ok"){score+=100;results.push("done");decisionsDone++;AU.beep(880,0.18);
   toast("✅ Richtig – "+s.titel+" ("+s.stvo+") · +100 Punkte","good");
-  if(decisionsDone>=5){state="RESULT";setTimeout(showComplete,900)}else{state="RUNNING";nextDecision=runTime+(s.id==="s24"?6:rnd(45,60));approachWarned=false;if(s.id==="s24")toast("➡️ Du hast sicher angehalten. Jetzt folgt die Absicherung der Pannenstelle.","good")}
+  if(decisionsDone>=5){state="RESULT";setTimeout(showComplete,900)}else{state="RUNNING";Director.schedule(s.id==="s24"?6:rnd(45,60));if(s.id==="s24")toast("➡️ Du hast sicher angehalten. Jetzt folgt die Absicherung der Pannenstelle.","good")}
  }else{results.push("bad");decisionsDone++;flens+=s.punkte;
   if(sev==="klein"){score=Math.max(0,score-50)}else{score=Math.max(0,score-150)}
   seq={type:sev,t:0,scenario:s,chosen:i};state="POLICE";police.active=true;police.x=player.x+(player.x<0?2.9:-2.9);police.z=-2;
@@ -698,7 +847,7 @@ function showPoliceResult(){var s=seq.scenario;state="RESULT";
  '<button class="btn" id="btnContinue">▶ Weiterfahren</button>';
  $("resultOverlay").classList.add("show");$("resultCard").scrollTop=0;
  $("btnContinue").addEventListener("click",function(){$("resultOverlay").classList.remove("show");police.active=false;seq=null;
-  if(decisionsDone>=5){showComplete()}else{state="RUNNING";player.lane=2;nextDecision=runTime+rnd(45,60);approachWarned=false;toast("↗️ Wieder eingefädelt – weiter geht's","good")}});}
+  if(decisionsDone>=5){showComplete()}else{state="RUNNING";player.lane=2;Director.schedule(rnd(45,60));toast("↗️ Wieder eingefädelt – weiter geht's","good")}});}
 function showGameOver(){var s=seq.scenario;state="GAMEOVER";$("hudLicense").textContent="🪪 Führerschein: entzogen ❌";
  var shareText="Ich habe meinen Führerschein nach "+km.toFixed(1).replace(".",",")+" km verloren ("+s.titel+") – schaffst du es bis nach Hause? 🚔 #Verkehrsdoktor";
  $("resultCard").innerHTML=evalHtml(s,"🪪 Führerschein entzogen!","Grober Fehler · Gefährdung")+
@@ -744,17 +893,16 @@ function playerThink(){if(state==="POLICE"||state==="GAMEOVER"||player.blinkTime
 function update(dt){
  nightAmount+=(nightTarget-nightAmount)*Math.min(1,dt*0.8);
  if(paused||state==="QUIZ")return;
- var simDt=dt*(slowMode?0.62:2.4);
+ var simDt=dt*(slowMode?0.62:2.4)*Director.timeScale();
  if(state==="RUNNING"){runTime+=simDt;km+=player.kmh*simDt/360*1.0;
   if(runTime>=nextSpeedZone){var zones=[100,80,0,120];activeLimit=zones[speedZoneIndex%zones.length];speedZoneIndex++;nextSpeedZone=runTime+rnd(28,42);$("limitSign").textContent=activeLimit===0?"∞":activeLimit;toast(activeLimit===0?"🛣️ Freie Fahrt – Geschwindigkeit den Bedingungen anpassen.":"🚧 Neuer Streckenabschnitt: "+activeLimit+" km/h","good")}
-  if(!approachWarned&&decisionsDone<5&&nextDecision-runTime<8){approachWarned=true;var upcoming=queue[decisionsDone];var cue=upcoming?(upcoming.situation||SCENARIO_CONTEXT[upcoming.id]||upcoming.titel):"Verkehrssituation voraus";previewScenario=upcoming||null;$("eventCue").textContent="⚠️ Situation voraus: "+cue;$("eventCue").classList.add("show")}
-  if(runTime>=nextDecision&&decisionsDone<5){openQuiz();return}}
+  if(Director.tick(dt,simDt))return}
  if(state==="START"||state==="RESULT"){km+=0}
  /* Polizei-Sequenz */
  if(runTime>=nextCruiseVariation){cruiseOffset=rnd(-4.5,4.5);nextCruiseVariation=runTime+rnd(7,13)}
  var cruiseBase=activeLimit===0?rnd(132,151):activeLimit-7+rnd(-3,3);
  var targetSpeed=Math.max(35,cruiseBase+cruiseOffset+Math.sin(runTime*0.11)*2.8+Math.sin(runTime*0.037)*1.8);
- if(state==="RUNNING"&&nextDecision-runTime<6)targetSpeed=Math.min(targetSpeed,92);
+ if(state==="RUNNING"&&Director.phase!=="observe")targetSpeed=Math.min(targetSpeed,92);
  if(state==="POLICE"&&seq){seq.t+=simDt;
   police.z=Math.min(6,police.z+simDt*7);
   if(seq.type==="grob"&&seq.t>0.7&&seq.t<1.7){shake=Math.max(shake,2);flashRed=Math.max(flashRed,0.22)}
@@ -1026,7 +1174,15 @@ function drawPlayerHero(camX){
 }
 var camSmooth=null;
 function drawScenarioPreview(camX){
+ if(typeof Director!=="undefined"&&Director.phase==="freeze"){
+  ctx.save();ctx.strokeStyle="rgba(255,255,255,"+(0.55+0.3*Math.sin(performance.now()/90))+")";
+  ctx.lineWidth=5;ctx.strokeRect(4,4,W-8,H-8);ctx.restore();
+ }
  if(!previewScenario)return;
+ if(previewScenario.id==="s08"||previewScenario.id==="s15"){
+  var pulse=0.10+0.07*Math.sin(performance.now()/160);
+  ctx.fillStyle="rgba(255,60,40,"+pulse.toFixed(3)+")";ctx.fillRect(0,HORIZON,W,H-HORIZON);
+ }
  var id=previewScenario.id;
  if(id==="s24"){
   /* Motorqualm steigt sichtbar aus dem Spielerwagen auf. */
