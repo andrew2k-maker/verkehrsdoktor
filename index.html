@@ -305,27 +305,58 @@ button,a{touch-action:manipulation}
  #quizOverlay .opt{min-height:48px}
 }
 
-/* ===== Steuerung kompakt: ausschließlich kleine Symboltasten in EINER Zeile ===== */
+/* ===== Finale mobile Steuerung: alle acht Symbole in genau einer Reihe ===== */
 .controls{
-  display:flex!important; flex-flow:row nowrap!important; align-items:center;
-  justify-content:flex-start; gap:4px; padding:6px 0 4px;
-  max-width:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:4px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  padding:6px 0 4px!important;
+  margin:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  white-space:nowrap!important;
+  scrollbar-width:none!important;
 }
-.controls::-webkit-scrollbar{display:none}
-.controls .ctl{
-  box-sizing:border-box; display:inline-flex; flex:0 0 36px!important;
-  align-items:center; justify-content:center; width:36px!important;
-  min-width:36px!important; max-width:36px!important;
-  height:36px!important; min-height:36px!important; max-height:36px!important;
-  padding:0!important; margin:0; border-radius:9px;
-  font-size:18px!important; line-height:1; white-space:nowrap;
+.controls::-webkit-scrollbar{display:none!important}
+.controls > .ctl{
+  display:inline-flex!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  max-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  padding:0!important;
+  margin:0!important;
+  align-items:center!important;
+  justify-content:center!important;
+  border-radius:9px!important;
+  font-size:0!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
 }
-.controls #btnStart{font-size:18px!important;font-weight:800}
-.controls #btnTurbo{font-size:19px!important;font-weight:850}
-#btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d);color:#111;border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,178,0,.2)}
+.controls > #btnStart::before{content:"▶";font-size:17px}
+.controls > #btnPause::before{content:"⏸";font-size:17px}
+.controls > #btnReset::before{content:"↺";font-size:19px}
+.controls > #btnTurbo::before{content:"🐢";font-size:18px}
+.controls > #btnRain::before{content:"🌧️";font-size:17px}
+.controls > #btnNight::before{content:"🌙";font-size:18px}
+.controls > #btnSound::before{content:"🔊";font-size:17px}
+.controls > a.ctl{font-size:17px!important}
+#btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d)!important;color:#111!important;border-color:#ffe08a!important;box-shadow:0 0 0 2px rgba(255,178,0,.2)!important}
 @media(max-width:380px){
-  .controls{gap:3px}
-  .controls .ctl{flex-basis:33px!important;width:33px!important;min-width:33px!important;max-width:33px!important;height:33px!important;min-height:33px!important;max-height:33px!important;font-size:17px!important}
+  .controls{gap:3px!important}
+  .controls > .ctl{flex-basis:33px!important;width:33px!important;min-width:33px!important;max-width:33px!important;height:33px!important;min-height:33px!important;max-height:33px!important}
 }
 </style>
 </head>
