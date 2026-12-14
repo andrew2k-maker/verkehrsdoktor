@@ -526,7 +526,7 @@ function speedFor(typ,lane){
  if(typ==="van")return lane===2?rnd(95,120):rnd(120,145);
  if(typ==="caddy")return lane===2?rnd(100,125):lane===1?rnd(135,160):rnd(175,200);
  return lane===2?rnd(100,130):lane===1?rnd(130,165):rnd(180,225)}
-function laneFree(lane,zMin,zMax,ignore,speed){var ownSpeed=typeof speed==="number"?speed:(typeof player!=="undefined"?player.kmh:120);for(var i=0;i<cars.length;i++){var c=cars[i];if(c===ignore||c.lane!==lane)continue;var dz=c.z-(typeof zMin==="number"&&typeof zMax==="number"?(zMin+zMax)/2:0);var minGap=52+Math.max(0,c.kmh-ownSpeed)*0.55;if(Math.abs(dz)<minGap)return false}return true}
+function laneFree(lane,zMin,zMax,ignore,speed){var ownSpeed=typeof speed==="number"?speed:(typeof player!=="undefined"?player.kmh:120);for(var i=0;i<cars.length;i++){var c=cars[i];if(c===ignore||c.lane!==lane)continue;var dz=c.z-(typeof zMin==="number"&&typeof zMax==="number"?(zMin+zMax)/2:0);var minGap=52+Math.abs(c.kmh-ownSpeed)*0.55;if(Math.abs(dz)<minGap)return false}return true}
 function spawnCar(zOverride){var lane=Math.random()<0.36?2:Math.random()<0.62?1:0;
  var z=zOverride||rnd(280,430);
  if(!laneFree(lane,z-45,z+45)){var alt=[2,1,0].filter(function(l){return laneFree(l,z-45,z+45)});if(!alt.length)return;lane=alt[0]}
@@ -692,7 +692,7 @@ function update(dt){
  player.x+=(player.targetX-player.x)*(1-Math.exp(-simDt*2.1));
  /* Tempo & Abstand */
  var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
- if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=Math.max(50,player.kmh/2);if(rainMode)soll*=1.5;
+ if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=Math.max(50,player.kmh/2)+Math.max(0,player.kmh-ahead.kmh)*0.8;if(rainMode)soll*=1.5;
   if(gapM<soll+18&&player.kmh>ahead.kmh){var followSpeed=Math.max(0,ahead.kmh+(gapM-soll)*0.55);targetSpeed=Math.min(targetSpeed,followSpeed);player.braking=gapM<soll+8}}
  var rate=player.kmh<targetSpeed?14:26;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
@@ -700,7 +700,7 @@ function update(dt){
  /* Kein periodischer Brems-Sound bei normaler Abstandsregelung: das Fahrzeug bremst akustisch nicht bei jedem Nachregeln. */
  roadScroll+=player.kmh*simDt*0.28;
  /* Verkehr bewegen */
- cars.forEach(function(c){var a2=carAhead(c.lane,c.z);c.braking=false;if(a2){var gapAhead=(a2.z-c.z)*1.35,desiredGap=Math.max(42,c.kmh/2);if(gapAhead<desiredGap+14&&c.kmh>a2.kmh){var safeSpeed=Math.max(0,a2.kmh+(gapAhead-desiredGap)*0.55);c.kmh+=Math.max(-32*simDt,Math.min(12*simDt,safeSpeed-c.kmh));c.braking=gapAhead<desiredGap+6}}c.z+=(c.kmh-player.kmh)*simDt*0.28;
+ cars.forEach(function(c){var a2=carAhead(c.lane,c.z);c.braking=false;if(a2){var gapAhead=(a2.z-c.z)*1.35,desiredGap=Math.max(42,c.kmh/2)+Math.max(0,c.kmh-a2.kmh)*0.8;if(gapAhead<desiredGap+14&&c.kmh>a2.kmh){var safeSpeed=Math.max(0,a2.kmh+(gapAhead-desiredGap)*0.55);c.kmh+=Math.max(-32*simDt,Math.min(12*simDt,safeSpeed-c.kmh));c.braking=gapAhead<desiredGap+6}}c.z+=(c.kmh-player.kmh)*simDt*0.28;
   c.think-=simDt;
   if(c.blinkTimer>0){c.blinkTimer-=simDt;if(c.blinkTimer<=0){if(laneFree(c.pendingLane,c.z-45,c.z+45,c,c.kmh))c.lane=c.pendingLane;c.blinkDir=0}}
   else if(c.think<=0){c.think=rnd(3,8);
