@@ -591,9 +591,36 @@ function startModule(mod){AU.init();if(AU.ctx&&AU.ctx.resume)AU.ctx.resume();app
  document.getElementById("spiel").scrollIntoView({behavior:"smooth",block:"nearest"});}
 function toast(msg,cls){var t=$("toast");t.textContent=msg;t.className="toast show "+(cls||"");
  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+var SCENARIO_CONTEXT={
+s01:"Du fährst auf einer dreispurigen Autobahn. Die rechte Spur ist seit längerer Zeit frei.",
+s02:"Du möchtest ein langsameres Fahrzeug überholen. Vor dem Spurwechsel musst du den rückwärtigen Verkehr prüfen.",
+s03:"Du bist gerade an einem LKW vorbeigefahren. Rechts ist wieder ausreichend Platz.",
+s04:"Du hast den Überholvorgang begonnen. Im Rückspiegel nähert sich ein deutlich schnelleres Fahrzeug.",
+s05:"Vor dir wird die Autobahn wegen einer Baustelle von drei auf zwei Spuren verengt.",
+s06:"Du näherst dich einer Baustelle. Die Beschilderung zeigt eine Höchstgeschwindigkeit von 80 km/h.",
+s07:"Die linke Baustellenspur ist ausdrücklich auf eine Fahrzeugbreite von 2,0 Metern begrenzt.",
+s08:"Vor dir leuchten plötzlich Bremslichter und Warnblinker auf. Der Verkehr läuft auf ein Stauende zu.",
+s09:"Du fährst mit 120 km/h auf trockener, freier Autobahn. Vor dir fährt ein anderes Fahrzeug.",
+s10:"Ein Fahrzeug fährt links langsamer. Die rechte Spur ist frei, aber es herrscht normaler fließender Verkehr.",
+s11:"Ein anderes Fahrzeug fährt sehr dicht hinter dir und betätigt wiederholt die Lichthupe.",
+s12:"Starker Regen setzt ein. Die Fahrbahn ist nass und der Bremsweg wird länger.",
+s13:"Zwei Lastwagen überholen sich auf der linken Spur nur mit geringem Geschwindigkeitsunterschied.",
+s14:"Der Verkehr ist dicht und bewegt sich auf allen Spuren in Kolonnen mit ähnlicher Geschwindigkeit.",
+s15:"Der Verkehr auf einer dreispurigen Autobahn kommt zum Stillstand. Einsatzfahrzeuge könnten sich nähern.",
+s16:"Du stehst im Stau und deine Ausfahrt liegt nur noch wenige hundert Meter entfernt.",
+s17:"Es ist dunkel. Vor dir fährt ein Fahrzeug, dessen Fahrer durch dein Fernlicht geblendet werden könnte.",
+s18:"Bei Starkregen steht Wasser auf der Fahrbahn. Dein Lenkrad fühlt sich plötzlich ungewöhnlich leicht an.",
+s19:"Dichter Nebel schränkt deine Sicht auf ungefähr 50 Meter ein.",
+s20:"Es regnet leicht und die Sicht ist deutlich besser als 50 Meter.",
+s21:"Du fährst auf der Autobahn und möchtest während der Fahrt eine Nachricht auf deinem Handy lesen.",
+s22:"Du fährst über den Beschleunigungsstreifen auf die Autobahn und suchst eine passende Lücke im Verkehr.",
+s23:"Du bemerkst erst spät, dass deine gewünschte Autobahnausfahrt bereits hinter dir liegt.",
+s24:"🚨 Aus dem Motorraum steigt plötzlich Qualm auf. Du bist auf der Autobahn unterwegs.",
+s25:"✅ Du hast sicher auf dem Standstreifen angehalten und den Motor abgestellt. Der Verkehr rauscht dicht an dir vorbei."
+};
 function openQuiz(){state="QUIZ";currentScenario=queue[decisionsDone];var s=currentScenario;
  $("quizKicker").textContent="⏸ Entscheidung "+(decisionsDone+1)+" von 5 · "+s.stvo;
- $("quizSituation").textContent=s.situation||"Beobachte die Verkehrslage und entscheide."; $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
+ $("quizSituation").textContent=s.situation||SCENARIO_CONTEXT[s.id]||"Beobachte die Verkehrslage und entscheide."; $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
  var box=$("quizOptions");box.innerHTML="";
  s.optionen.forEach(function(opt,i){var b=document.createElement("button");b.className="opt";
   b.innerHTML='<span class="letter">'+"ABC"[i]+'</span><span></span>';b.querySelector("span:last-child").textContent=opt;
