@@ -305,11 +305,13 @@ button,a{touch-action:manipulation}
  #quizOverlay .opt{min-height:48px}
 }
 
-/* ===== Schildkrötenmodus: immer eindeutig beschriftet und erreichbar ===== */
-.controls{flex-wrap:wrap!important}
-#btnTurbo{flex:1 1 190px!important;min-width:170px!important;white-space:normal;font-size:14px!important;font-weight:850;padding:10px 12px!important}
-#btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d);color:#111;border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,178,0,.2),0 0 18px rgba(255,178,0,.25)}
-@media(max-width:640px){#btnTurbo{flex:1 1 100%!important;min-width:100%!important;min-height:44px;font-size:14px!important}}
+/* ===== Kompakte Steuerungsleiste: alle Knöpfe in einer Reihe ===== */
+.controls{display:flex;flex-wrap:nowrap!important;align-items:center;gap:5px;padding:8px 0 4px}
+.controls .ctl{flex:1 1 0;min-width:0;min-height:44px;padding:7px 4px;font-size:15px;white-space:nowrap}
+#btnStart{flex:1.55 1 0;min-width:0;font-size:14px;font-weight:850}
+#btnTurbo{flex:1 1 0!important;min-width:0!important;font-size:18px!important;font-weight:850;padding:7px 3px!important}
+#btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d);color:#111;border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,178,0,.2)}
+@media(max-width:640px){.controls{gap:4px;padding:7px 0 4px}.controls .ctl{min-height:42px;padding:6px 2px;font-size:14px}#btnStart{flex:1.5 1 0;font-size:13px}#btnTurbo{font-size:18px!important}}
 </style>
 </head>
 <body>
@@ -359,7 +361,7 @@ button,a{touch-action:manipulation}
 <button class="ctl" id="btnStart">▶ Start</button>
 <button class="ctl" id="btnPause">⏸ Pause</button>
 <button class="ctl" id="btnReset" title="Reset" aria-label="Reset">↺</button>
-<button class="ctl" id="btnTurbo" title="Schildkrötenmodus einschalten" aria-label="Schildkrötenmodus einschalten">🐢 Schildkrötenmodus</button>
+<button class="ctl" id="btnTurbo" title="Schildkrötenmodus einschalten" aria-label="Schildkrötenmodus einschalten">🐢</button>
 <button class="ctl" id="btnRain" title="Regen" aria-label="Regen">🌧️</button>
 <button class="ctl" id="btnNight" title="Nacht" aria-label="Nacht">🌙</button>
 <button class="ctl" id="btnSound" title="Ton an/aus" aria-label="Ton an/aus">🔊</button>
@@ -985,19 +987,7 @@ var camSmooth=null;
 function drawScenarioPreview(camX){
  if(!previewScenario)return;
  var id=previewScenario.id;
- if(id==="s05"||id==="s06"||id==="s07"){
-  /* Sichtbare Baustellen-Szene: Warnschild, Leitbake und Pylonen im Fahrbahnbereich. */
-  var y=HORIZON+Math.max(58,H*0.17),cx=W*0.66;
-  ctx.save();ctx.globalAlpha=0.96;
-  ctx.fillStyle="#f2a900";rr(cx-36,y-52,72,48,7);ctx.fill();
-  ctx.strokeStyle="#171717";ctx.lineWidth=4;ctx.strokeRect(cx-28,y-44,56,32);
-  ctx.fillStyle="#171717";ctx.font="900 12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("BAU",cx,y-28);
-  ctx.fillStyle="#f7f7f7";ctx.fillRect(cx-78,y+10,156,13);
-  ctx.save();ctx.beginPath();ctx.rect(cx-78,y+10,156,13);ctx.clip();ctx.strokeStyle="#e33";ctx.lineWidth=8;
-  for(var k=-90;k<180;k+=22){ctx.beginPath();ctx.moveTo(cx+k,y+25);ctx.lineTo(cx+k+24,y+8);ctx.stroke()}ctx.restore();
-  for(var n=0;n<3;n++){var px=cx-62+n*62,py=y+38;ctx.fillStyle="#f07818";ctx.beginPath();ctx.moveTo(px,py-22);ctx.lineTo(px-10,py);ctx.lineTo(px+10,py);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(px-6,py-9,12,4)}
-  ctx.restore();
- }else if(id==="s24"){
+ if(id==="s24"){
   /* Motorqualm steigt sichtbar aus dem Spielerwagen auf. */
   var ps=playerScreen(camX),t=performance.now()/240;
   ctx.save();for(var m=0;m<5;m++){var sx=ps.cx-ps.w*0.12+Math.sin(t+m)*ps.w*0.08,sy=ps.baseY-ps.h*0.82-m*12,rad=7+m*2;
@@ -1149,7 +1139,7 @@ $("btnPause").addEventListener("click",function(){if(state==="RUNNING"||state===
 $("btnReset").addEventListener("click",function(){state="START";paused=false;applyModule(currentModule);resetRun();seedTraffic();
  $("quizOverlay").classList.remove("show");$("resultOverlay").classList.remove("show");$("startOverlay").classList.add("show");
  $("btnStart").textContent="▶ Start";toast("↺ Zurückgesetzt – bereit für die Testfahrt","good")});
-$("btnTurbo").addEventListener("click",function(){slowMode=!slowMode;$("btnTurbo").classList.toggle("active",slowMode);$("btnTurbo").textContent=slowMode?"🐢 Schildkrötenmodus AN":"🐢 Schildkrötenmodus";$("btnTurbo").title=slowMode?"Schildkrötenmodus aktiv – Spiel läuft deutlich langsamer":"Schildkrötenmodus einschalten";$("btnTurbo").setAttribute("aria-label",$("btnTurbo").title);
+$("btnTurbo").addEventListener("click",function(){slowMode=!slowMode;$("btnTurbo").classList.toggle("active",slowMode);$("btnTurbo").textContent=slowMode?"🐢":"🐢";$("btnTurbo").title=slowMode?"Schildkrötenmodus aktiv – Spiel läuft deutlich langsamer":"Schildkrötenmodus einschalten";$("btnTurbo").setAttribute("aria-label",$("btnTurbo").title);
  toast(slowMode?"🐢 Schildkrötenmodus AN – Situationen laufen deutlich langsamer":"▶️ Normaltempo wieder aktiv","good")});
 $("btnRain").addEventListener("click",function(){rainMode=!rainMode;$("btnRain").classList.toggle("active",rainMode);
  toast(rainMode?"🌧️ Regen an – Abstand vergrößern!":"☀️ Regen aus","good")});
