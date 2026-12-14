@@ -690,7 +690,7 @@ function update(dt){
  /* Tempo & Abstand */
  var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
  if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=player.kmh/2;
-  var brakeThreshold=soll*(player.braking?0.98:0.72);
+  var brakeThreshold=soll*(wasBraking?0.98:0.72);
   if(gapM<brakeThreshold&&player.kmh>ahead.kmh+1){targetSpeed=Math.min(targetSpeed,ahead.kmh);player.braking=true}}
  var rate=player.kmh<targetSpeed?14:26;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
