@@ -10,3 +10,10 @@ Mechanik: Beobachten – Stopp – Quiz – Konsequenz. Das Auto fährt autonom,
 - Alles in einer Datei: `index.html` (Vanilla JS/Canvas, keine Dependencies)
 
 Spielen: https://andrew2k-maker.github.io/verkehrsdoktor/
+
+
+## Entwicklungsstand
+
+Die aktuelle Arbeitsfassung liegt im Branch [`development`](https://github.com/andrew2k-maker/verkehrsdoktor/tree/development). Die maßgebliche Spiel-Datei für weitere Entwicklung und KI-/Entwickler-Zusammenarbeit ist [`index.html` im Branch `development`](https://github.com/andrew2k-maker/verkehrsdoktor/blob/development/index.html).
+
+Änderungen werden zunächst auf `development` gesammelt und geprüft. `main` bleibt der Veröffentlichungsstand für GitHub Pages und wird erst aktualisiert, wenn die Entwicklung ausdrücklich freigegeben ist.
