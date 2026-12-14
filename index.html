@@ -579,7 +579,7 @@ function learningSummaryHtml(){
 }
 
 /* ---------- Spielablauf ---------- */
-function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});var q=[];if(pool.some(function(s){return s.id==="s24"})){var pair=[SCENARIOS.filter(function(s){return s.id==="s24"})[0],SCENARIOS.filter(function(s){return s.id==="s25"})[0]];var others=shuffle(pool.filter(function(s){return s.id!=="s24"&&s.id!=="s25"})).slice(0,3);return others.concat(pair)}var eligible=pool.filter(function(s){return s.id!=="s25"});while(q.length<5){var sh=shuffle(eligible);for(var i=0;i<sh.length&&q.length<5;i++)if(q.indexOf(sh[i])<0)q.push(sh[i])}return q}
+function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});var q=[];if(pool.some(function(s){return s.id==="s24"})){var pair=[SCENARIOS.filter(function(s){return s.id==="s24"})[0],SCENARIOS.filter(function(s){return s.id==="s25"})[0]];var others=shuffle(pool.filter(function(s){return s.id!=="s24"&&s.id!=="s25"})).slice(0,3);return others.concat(pair)}var eligible=pool.filter(function(s){return s.id!=="s25"});q=shuffle(eligible).slice(0,5);while(q.length<5){var extra=pick(eligible);if(extra!==q[q.length-1])q.push(extra)}return q}
 function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;activeLimit=mod.limit;speedZoneIndex=0;
  $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=activeLimit;
  $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
