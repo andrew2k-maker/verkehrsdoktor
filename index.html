@@ -71,6 +71,7 @@ nav{position:sticky;top:0;z-index:60;background:rgba(7,10,18,.9);backdrop-filter
 .opt .letter{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-size:13px;font-weight:900}
 .toast{position:absolute;z-index:9;top:15%;left:50%;transform:translateX(-50%);background:rgba(10,15,26,.93);border:1px solid var(--line);border-radius:12px;padding:11px 18px;font-weight:800;font-size:15px;display:none;max-width:92%;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.5)}
 .toast.show{display:block}.toast.good{color:#8dffb0}.toast.bad{color:#ff9a8f}
+.event-cue{position:absolute;z-index:8;top:66px;left:50%;transform:translateX(-50%);display:none;width:min(560px,calc(100% - 28px));padding:10px 14px;border:1px solid rgba(255,195,70,.7);border-radius:12px;background:rgba(9,16,28,.94);color:#fff2c8;font-size:14px;font-weight:750;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.42);pointer-events:none}.event-cue.show{display:block}@media(max-width:640px){.event-cue{top:60px;font-size:12.5px;padding:8px 10px}}
 .controls{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 4px}
 .ctl{min-height:44px;padding:9px 16px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700;font-size:14px}
 .ctl:hover{background:#18253c}
@@ -325,6 +326,7 @@ button,a{touch-action:manipulation}
 </div>
 <div class="limit" id="limitSign" title="Tempolimit">120</div>
 <div class="toast" id="toast" role="status"></div>
+<div class="event-cue" id="eventCue" role="status" aria-live="polite"></div>
 <div class="hud hud-bottom" id="hudBottom">
 <div class="speed"><span id="hudSpeed">0</span> <small>km/h</small></div>
 <div class="blinkers" aria-hidden="true"><span class="blink" id="blinkL">◀</span><span class="blink" id="blinkR">▶</span></div>
@@ -351,7 +353,7 @@ button,a{touch-action:manipulation}
 <button class="ctl" id="btnStart">▶ Start</button>
 <button class="ctl" id="btnPause">⏸ Pause</button>
 <button class="ctl" id="btnReset" title="Reset" aria-label="Reset">↺</button>
-<button class="ctl" id="btnTurbo" title="Turbo" aria-label="Turbo">⏩</button>
+<button class="ctl" id="btnTurbo" title="Slow-Modus" aria-label="Slow-Modus">🐢</button>
 <button class="ctl" id="btnRain" title="Regen" aria-label="Regen">🌧️</button>
 <button class="ctl" id="btnNight" title="Nacht" aria-label="Nacht">🌙</button>
 <button class="ctl" id="btnSound" title="Ton an/aus" aria-label="Ton an/aus">🔊</button>
@@ -469,7 +471,8 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",resize)
 if(window.ResizeObserver)new ResizeObserver(function(){resize()}).observe(stage);
 
 var LANE_X=[-4,0,4],SHOULDER_X=7.7,PLAYER_Z=14;
-var state="START",paused=false,turbo=false,soundOn=true,demoUnlocked=false;
+var state="START",paused=false,slowMode=false,soundOn=true,demoUnlocked=false;
+var nextCruiseVariation=0,cruiseOffset=0;
 var currentModule=MODULES[0],queue=[],results=[],decisionsDone=0,score=0,km=0,flens=0;
 var runTime=0,nextDecision=25,approachWarned=false,currentScenario=null,seq=null,pendingModule=null,activeLimit=120,nextSpeedZone=38,speedZoneIndex=0;
 var rainMode=false,nightTarget=0.15,nightAmount=0.15,shake=0,flashRed=0,roadScroll=0;
@@ -526,7 +529,7 @@ function speedFor(typ,lane){
  if(typ==="van")return lane===2?rnd(95,120):rnd(120,145);
  if(typ==="caddy")return lane===2?rnd(100,125):lane===1?rnd(135,160):rnd(175,200);
  return lane===2?rnd(100,130):lane===1?rnd(130,165):rnd(180,225)}
-function laneFree(lane,zMin,zMax,ignore,speed){var ownSpeed=typeof speed==="number"?speed:(typeof player!=="undefined"?player.kmh:120);for(var i=0;i<cars.length;i++){var c=cars[i];if(c===ignore||c.lane!==lane)continue;var dz=c.z-(typeof zMin==="number"&&typeof zMax==="number"?(zMin+zMax)/2:0);var minGap=52+Math.abs(c.kmh-ownSpeed)*0.55;if(Math.abs(dz)<minGap)return false}return true}
+function laneFree(lane,zMin,zMax,ignore,speed){var ownSpeed=typeof speed==="number"?speed:(typeof player!=="undefined"?player.kmh:120);var center=(typeof zMin==="number"&&typeof zMax==="number")?(zMin+zMax)/2:0;for(var i=0;i<cars.length;i++){var c=cars[i];if(c===ignore||c.lane!==lane)continue;var dz=(c.z-center)*1.35,required;if(dz>=0)required=Math.max(50,ownSpeed/2)+Math.max(0,ownSpeed-c.kmh)*1.2;else required=Math.max(50,c.kmh/2)+Math.max(0,c.kmh-ownSpeed)*1.2;if(Math.abs(dz)<required+12)return false}return true}
 function spawnCar(zOverride){var lane=Math.random()<0.36?2:Math.random()<0.62?1:0;
  var z=zOverride||rnd(280,430);
  if(!laneFree(lane,z-45,z+45)){var alt=[2,1,0].filter(function(l){return laneFree(l,z-45,z+45)});if(!alt.length)return;lane=alt[0]}
@@ -576,12 +579,11 @@ function learningSummaryHtml(){
 }
 
 /* ---------- Spielablauf ---------- */
-function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});
- var q=[],last=null;while(q.length<5){var sh=shuffle(pool.filter(function(s){return s.id!=="s25"}));for(var i=0;i<sh.length&&q.length<5;i++){var item=sh[i];if(item===last)continue;if(item.id==="s24"&&q.length>3)continue;q.push(item);last=item;if(item.id==="s24"&&q.length<5){var follow=SCENARIOS.filter(function(s){return s.id==="s25"})[0];q.push(follow);last=follow}}}return q}
+function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});var q=[];if(pool.some(function(s){return s.id==="s24"})){var pair=[SCENARIOS.filter(function(s){return s.id==="s24"})[0],SCENARIOS.filter(function(s){return s.id==="s25"})[0]];var others=shuffle(pool.filter(function(s){return s.id!=="s24"&&s.id!=="s25"})).slice(0,3);return others.concat(pair)}var eligible=pool.filter(function(s){return s.id!=="s25"});while(q.length<5){var sh=shuffle(eligible);for(var i=0;i<sh.length&&q.length<5;i++)if(q.indexOf(sh[i])<0)q.push(sh[i])}return q}
 function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;activeLimit=mod.limit;speedZoneIndex=0;
  $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=activeLimit;
  $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
-function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;activeLimit=currentModule.limit;speedZoneIndex=0;nextSpeedZone=38;$("limitSign").textContent=activeLimit;
+function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;activeLimit=currentModule.limit;speedZoneIndex=0;nextSpeedZone=38;nextCruiseVariation=rnd(7,12);cruiseOffset=rnd(-2,2);$("limitSign").textContent=activeLimit===0?"∞":activeLimit;$("eventCue").classList.remove("show");$("eventCue").textContent="";
  player.lane=2;player.x=4;player.targetX=4;player.blinkDir=0;player.blinkTimer=0;player.kmh=Math.min(90,currentModule.limit);brakeSoundCooldown=0;
  $("hudLicense").textContent="🪪 Führerschein: gültig";updateHud(true)}
 function startModule(mod){AU.init();if(AU.ctx&&AU.ctx.resume)AU.ctx.resume();applyModule(mod);queue=buildQueue(mod);resetRun();
@@ -618,7 +620,7 @@ s23:"Du bemerkst erst spät, dass deine gewünschte Autobahnausfahrt bereits hin
 s24:"🚨 Aus dem Motorraum steigt plötzlich Qualm auf. Du bist auf der Autobahn unterwegs.",
 s25:"✅ Du hast sicher auf dem Standstreifen angehalten und den Motor abgestellt. Der Verkehr rauscht dicht an dir vorbei."
 };
-function openQuiz(){state="QUIZ";currentScenario=queue[decisionsDone];var s=currentScenario;
+function openQuiz(){state="QUIZ";$("eventCue").classList.remove("show");currentScenario=queue[decisionsDone];var s=currentScenario;
  $("quizKicker").textContent="⏸ Entscheidung "+(decisionsDone+1)+" von 5 · "+s.stvo;
  $("quizSituation").textContent=s.situation||SCENARIO_CONTEXT[s.id]||"Beobachte die Verkehrslage und entscheide."; $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
  var box=$("quizOptions");box.innerHTML="";
@@ -693,15 +695,16 @@ function playerThink(){if(state==="POLICE"||state==="GAMEOVER"||player.blinkTime
 function update(dt){
  nightAmount+=(nightTarget-nightAmount)*Math.min(1,dt*0.8);
  if(paused||state==="QUIZ")return;
- var simDt=dt*(turbo?2.4:1);
+ var simDt=dt*(slowMode?0.62:2.4);
  if(state==="RUNNING"){runTime+=simDt;km+=player.kmh*simDt/360*1.0;
   if(runTime>=nextSpeedZone){var zones=[100,80,0,120];activeLimit=zones[speedZoneIndex%zones.length];speedZoneIndex++;nextSpeedZone=runTime+rnd(28,42);$("limitSign").textContent=activeLimit===0?"∞":activeLimit;toast(activeLimit===0?"🛣️ Freie Fahrt – Geschwindigkeit den Bedingungen anpassen.":"🚧 Neuer Streckenabschnitt: "+activeLimit+" km/h","good")}
-  if(!approachWarned&&decisionsDone<5&&nextDecision-runTime<7){approachWarned=true;toast("👀 Vor dir entwickelt sich eine Situation …","good")}
+  if(!approachWarned&&decisionsDone<5&&nextDecision-runTime<8){approachWarned=true;var upcoming=queue[decisionsDone];var cue=upcoming?(upcoming.situation||SCENARIO_CONTEXT[upcoming.id]||upcoming.titel):"Verkehrssituation voraus";$("eventCue").textContent="⚠️ Situation voraus: "+cue;$("eventCue").classList.add("show")}
   if(runTime>=nextDecision&&decisionsDone<5){openQuiz();return}}
  if(state==="START"||state==="RESULT"){km+=0}
  /* Polizei-Sequenz */
- var cruiseBase=activeLimit===0?143:activeLimit-5;
- var targetSpeed=Math.max(35,cruiseBase+Math.sin(runTime*0.11)*2.8+Math.sin(runTime*0.037)*1.8);
+ if(runTime>=nextCruiseVariation){cruiseOffset=rnd(-4.5,4.5);nextCruiseVariation=runTime+rnd(7,13)}
+ var cruiseBase=activeLimit===0?rnd(132,151):activeLimit-7+rnd(-3,3);
+ var targetSpeed=Math.max(35,cruiseBase+cruiseOffset+Math.sin(runTime*0.11)*2.8+Math.sin(runTime*0.037)*1.8);
  if(state==="RUNNING"&&nextDecision-runTime<6)targetSpeed=Math.min(targetSpeed,92);
  if(state==="POLICE"&&seq){seq.t+=simDt;
   police.z=Math.min(6,police.z+simDt*7);
@@ -719,15 +722,15 @@ function update(dt){
  player.x+=(player.targetX-player.x)*(1-Math.exp(-simDt*2.1));
  /* Tempo & Abstand */
  var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
- if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=Math.max(50,player.kmh/2)+Math.max(0,player.kmh-ahead.kmh)*0.8;if(rainMode)soll*=1.5;
-  if(gapM<soll+18&&player.kmh>ahead.kmh){var followSpeed=Math.max(0,ahead.kmh+(gapM-soll)*0.55);targetSpeed=Math.min(targetSpeed,followSpeed);player.braking=gapM<soll+8}}
+ if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=Math.max(50,player.kmh/2)+Math.max(0,player.kmh-ahead.kmh)*1.25;if(rainMode)soll*=1.6;
+  if(gapM<soll+30){var followSpeed=Math.max(0,ahead.kmh+Math.max(0,gapM-soll)*0.32);targetSpeed=Math.min(targetSpeed,followSpeed);player.braking=gapM<soll+5}}
  var rate=player.kmh<targetSpeed?14:26;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-simDt);
  /* Kein periodischer Brems-Sound bei normaler Abstandsregelung: das Fahrzeug bremst akustisch nicht bei jedem Nachregeln. */
  roadScroll+=player.kmh*simDt*0.28;
  /* Verkehr bewegen */
- cars.forEach(function(c){var a2=carAhead(c.lane,c.z);c.braking=false;if(a2){var gapAhead=(a2.z-c.z)*1.35,desiredGap=Math.max(42,c.kmh/2)+Math.max(0,c.kmh-a2.kmh)*0.8;if(gapAhead<desiredGap+14&&c.kmh>a2.kmh){var safeSpeed=Math.max(0,a2.kmh+(gapAhead-desiredGap)*0.55);c.kmh+=Math.max(-32*simDt,Math.min(12*simDt,safeSpeed-c.kmh));c.braking=gapAhead<desiredGap+6}}c.z+=(c.kmh-player.kmh)*simDt*0.28;
+ cars.forEach(function(c){var a2=carAhead(c.lane,c.z);c.braking=false;if(a2){var gapAhead=(a2.z-c.z)*1.35,desiredGap=Math.max(50,c.kmh/2)+Math.max(0,c.kmh-a2.kmh)*1.25;if(rainMode)desiredGap*=1.5;if(gapAhead<desiredGap+32){var safeSpeed=Math.max(0,a2.kmh+Math.max(0,gapAhead-desiredGap)*0.3);c.kmh+=Math.max(-36*simDt,Math.min(9*simDt,safeSpeed-c.kmh));c.braking=gapAhead<desiredGap+5}}c.z+=(c.kmh-player.kmh)*simDt*0.28;
   c.think-=simDt;
   if(c.blinkTimer>0){c.blinkTimer-=simDt;if(c.blinkTimer<=0){if(laneFree(c.pendingLane,c.z-45,c.z+45,c,c.kmh))c.lane=c.pendingLane;c.blinkDir=0}}
   else if(c.think<=0){c.think=rnd(3,8);
@@ -1115,8 +1118,8 @@ $("btnPause").addEventListener("click",function(){if(state==="RUNNING"||state===
 $("btnReset").addEventListener("click",function(){state="START";paused=false;applyModule(currentModule);resetRun();seedTraffic();
  $("quizOverlay").classList.remove("show");$("resultOverlay").classList.remove("show");$("startOverlay").classList.add("show");
  $("btnStart").textContent="▶ Start";toast("↺ Zurückgesetzt – bereit für die Testfahrt","good")});
-$("btnTurbo").addEventListener("click",function(){turbo=!turbo;$("btnTurbo").classList.toggle("active",turbo);
- toast(turbo?"⏩ Turbo an – Zeit läuft schneller":"⏩ Turbo aus","good")});
+$("btnTurbo").addEventListener("click",function(){slowMode=!slowMode;$("btnTurbo").classList.toggle("active",slowMode);$("btnTurbo").textContent=slowMode?"▶️":"🐢";$("btnTurbo").title=slowMode?"Slow-Modus aktiv":"Slow-Modus";$("btnTurbo").setAttribute("aria-label",$("btnTurbo").title);
+ toast(slowMode?"🐢 Slow-Modus – Situationen laufen ruhiger":"▶️ Standardtempo – normale Spielgeschwindigkeit","good")});
 $("btnRain").addEventListener("click",function(){rainMode=!rainMode;$("btnRain").classList.toggle("active",rainMode);
  toast(rainMode?"🌧️ Regen an – Abstand vergrößern!":"☀️ Regen aus","good")});
 $("btnNight").addEventListener("click",function(){var night=nightTarget<0.6;nightTarget=night?1:0.15;
