@@ -526,6 +526,7 @@ var currentModule=MODULES[0],queue=[],results=[],decisionsDone=0,score=0,km=0,fl
 var runTime=0,nextDecision=25,approachWarned=false,currentScenario=null,seq=null,pendingModule=null,activeLimit=120,nextSpeedZone=38,speedZoneIndex=0;
 var rainMode=false,nightTarget=0.15,nightAmount=0.15,shake=0,flashRed=0,roadScroll=0;
 var player={lane:2,x:4,targetX:4,kmh:0,blinkDir:0,blinkTimer:0,pendingLane:2,braking:false,settle:0};
+var overtake={phase:"idle",target:null,startedAt:0,originalLane:2};
 var police={active:false,x:4,z:4};
 var cars=[],oncoming=[],trees=[],poles=[],signs=[],gantries=[],clouds=[],stars=[],rainDrops=[];
 var spawnTimer=0,oncomingTimer=0,thinkTimer=0,toastTimer=null,lastBlinkPhase=false,brakeSoundCooldown=0;
@@ -573,11 +574,13 @@ function pickType(lane){var r=Math.random();
  if(lane===2){if(r<0.24)return"truck";if(r<0.34)return"bus";if(r<0.54)return"van";if(r<0.67)return"trailer";if(r<0.84)return"caddy";return"car"}
  if(r<0.09)return"truck";if(r<0.17)return"bus";if(r<0.39)return"van";if(r<0.53)return"trailer";if(r<0.75)return"caddy";return"car"}
 function speedFor(typ,lane){
- if(typ==="truck")return rnd(80,95); if(typ==="bus")return lane===2?rnd(90,102):rnd(100,112);
- if(typ==="trailer")return rnd(85,105);
- if(typ==="van")return lane===2?rnd(95,120):rnd(120,145);
- if(typ==="caddy")return lane===2?rnd(100,125):lane===1?rnd(135,160):rnd(175,200);
- return lane===2?rnd(100,130):lane===1?rnd(130,165):rnd(180,225)}
+ if(typ==="truck")return rnd(88,92);
+ if(typ==="bus")return rnd(98,102);
+ if(typ==="trailer")return rnd(88,100);
+ if(typ==="van")return lane===2?rnd(98,112):lane===1?rnd(108,122):rnd(118,130);
+ if(typ==="caddy")return lane===2?rnd(100,115):lane===1?rnd(112,128):rnd(120,138);
+ return lane===2?rnd(102,118):lane===1?rnd(115,132):rnd(125,142)
+}
 function laneFree(lane,zMin,zMax,ignore,speed){var ownSpeed=typeof speed==="number"?speed:(typeof player!=="undefined"?player.kmh:120);var center=(typeof zMin==="number"&&typeof zMax==="number")?(zMin+zMax)/2:0;for(var i=0;i<cars.length;i++){var c=cars[i];if(c===ignore||c.lane!==lane)continue;var dz=(c.z-center)*1.35,required;if(dz>=0)required=Math.max(50,ownSpeed/2)+Math.max(0,ownSpeed-c.kmh)*1.2;else required=Math.max(50,c.kmh/2)+Math.max(0,c.kmh-ownSpeed)*1.2;if(Math.abs(dz)<required+12)return false}return true}
 function spawnCar(zOverride){var lane=Math.random()<0.36?2:Math.random()<0.62?1:0;
  var z=zOverride||rnd(280,430);
@@ -892,7 +895,7 @@ var Director={
  phase:"observe", /* observe -> staging -> freeze -> quiz */
  lastAction:"",lastActionAt:-99,proofSegment:null,
  nextAt:22,stageT:0,freezeT:0,scenario:null,envBackup:null,lastTrigger:0,
- reset:function(){this.phase="observe";this.nextAt=22;this.stageT=0;this.freezeT=0;this.scenario=null;this.envBackup=null},
+ reset:function(){this.phase="observe";this.nextAt=22;this.stageT=0;this.freezeT=0;this.scenario=null;this.envBackup=null;this.proofSegment=null;overtake={phase:"idle",target:null,startedAt:0,originalLane:2}},
  schedule:function(delay){this.phase="observe";this.scenario=null;this.nextAt=runTime+delay;approachWarned=false},
  noteAction:function(a){this.lastAction=a;this.lastActionAt=runTime},
  timeScale:function(){if(this.phase==="freeze")return Math.max(0.04,1-this.freezeT/0.85);if(this.phase==="staging")return 0.85;return 1},
@@ -973,7 +976,11 @@ var Director={
   else if(id==="s02"){this.spawnActor(0,P-10,"car",v+30,{targetZ:P-9});this.spawnActor(2,P+70,"truck",88)}
   else if(id==="s03"){this.setPlayerLane(1);this.spawnActor(2,P+24,"truck",88,{targetZ:P+26});this.spawnActor(0,P-8,"car",v+25,{targetZ:P-8})}
   else if(id==="s04"){this.setPlayerLane(1);this.spawnActor(0,P-13,"car",v+45,{targetZ:P-11});this.spawnActor(2,P+65,"truck",90)}
-  else if(id==="s05"){this.spawnActor(1,P+72,"car",62,{braking:true});this.spawnActor(2,P+78,"truck",58,{braking:true});this.spawnActor(0,P+88,"van",66,{braking:true})}
+  else if(id==="s05"){
+   this.spawnActor(1,P+72,"car",62,{braking:true,blinkDir:1});
+   this.spawnActor(2,P+78,"truck",58,{braking:true,blinkDir:-1});
+   this.spawnActor(0,P+88,"van",66,{braking:true,blinkDir:1})
+  }
   else if(id==="s06"||id==="s07"){activeLimit=80;$("limitSign").textContent=80;this.spawnActor(2,P+70,"truck",78);this.spawnActor(0,P+62,"van",80)}
   else if(id==="s08"){this.spawnActor(0,P+58,"car",45,{braking:true});this.spawnActor(1,P+64,"caddy",42,{braking:true});this.spawnActor(2,P+60,"truck",40,{braking:true})}
   else if(id==="s09"){this.spawnActor(player.lane,P+44,"car",Math.max(70,v-18),{braking:true})}
@@ -997,6 +1004,20 @@ var Director={
   var cue=s.situation||SCENARIO_CONTEXT[s.id]||s.titel;
   $("eventCue").textContent="⚠️ Situation voraus: "+cue;
   $("eventCue").classList.add("show");
+ },
+ hasVisualProof:function(s){
+  var id=s.id;
+  var near=function(type){return segments.some(function(seg){return seg.type===type&&seg.start-distZ<330&&seg.start+seg.len-distZ>0})};
+  var actor=function(test){return cars.some(function(c){return c.z>PLAYER_Z-35&&c.z<PLAYER_Z+210&&test(c)})};
+  if(id==="s05")return near("sperrung")&&actor(function(c){return c.lane===0||c.lane===1||c.lane===2});
+  if(id==="s06"||id==="s07")return near("baustelle")&&activeLimit===80&&roadSigns.some(function(sg){return sg.kind==="limit"&&sg.value===80&&sg.wz-distZ>-20&&sg.wz-distZ<330});
+  if(id==="s08"||id==="s15"||id==="s16")return near("stau")&&cars.filter(function(c){return c.z>PLAYER_Z&&c.z<PLAYER_Z+120&&c.kmh<35}).length>=2;
+  if(id==="s11")return actor(function(c){return c.z<PLAYER_Z&&c.z>PLAYER_Z-25});
+  if(id==="s12"||id==="s18"||id==="s20")return rainMode&&actor(function(c){return c.z>PLAYER_Z});
+  if(id==="s17"||id==="s19")return nightAmount>0.55;
+  if(id==="s22")return near("auffahrt")&&actor(function(c){return c.blinkDir!==0||c.z>PLAYER_Z});
+  if(id==="s23")return near("abfahrt");
+  return actor(function(c){return c.z>PLAYER_Z||c.z<PLAYER_Z});
  },
  holdActors:function(){
   cars.forEach(function(c){
@@ -1029,7 +1050,7 @@ var Director={
    this.stageT+=simDt;this.holdActors();
    /* Beweis-Regel: Quiz nur, wenn die Szene die Frage sichtbar belegt
       (Segment/Schilder im Blick oder Schauspieler aufgebaut) */
-   var proof=!this.proofSegment||(this.proofSegment.start-distZ<300);
+   var proof=this.hasVisualProof(this.scenario);
    if(this.stageT>=6.5&&proof){ /* Szene steht: Bild kurz einfrieren */
     this.phase="freeze";this.freezeT=0;
     $("eventCue").textContent="⏸ Situation eingefroren – deine Entscheidung:";
@@ -1127,16 +1148,33 @@ function showComplete(){state="RESULT";var correct=results.filter(function(r){re
 /* ---------- Fahrlogik ---------- */
 function carAhead(lane,z){var best=null,bd=1e9;for(var i=0;i<cars.length;i++){var c=cars[i];if(c.lane===lane&&c.z>z&&c.z-z<bd){bd=c.z-z;best=c}}return best}
 function startBlink(dir,target){if(player.blinkTimer>0)return;if(typeof Director!=="undefined")Director.noteAction("blink");player.blinkDir=dir;player.pendingLane=target;player.blinkTimer=0.95}
-function playerThink(){if(state==="POLICE"||state==="GAMEOVER"||player.blinkTimer>0||player.settle>0.25)return;
+function playerThink(){
+ if(state==="POLICE"||state==="GAMEOVER"||player.blinkTimer>0||player.settle>0.25)return;
  var ahead=carAhead(player.lane,PLAYER_Z),gap=ahead?ahead.z-PLAYER_Z:999;
- /* Bei deutlich langsamerem Verkehr frühzeitig links ausscheren – nicht erst direkt am LKW. */
- if(ahead&&gap<205&&ahead.kmh<player.kmh-5&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-45,PLAYER_Z+78)){
-  startBlink(-1,player.lane-1);return}
- /* Nach dem Überholen wieder rechts einordnen, sobald dort ausreichend Raum ist. */
- if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-45,PLAYER_Z+95)){
-  var rightAhead=carAhead(player.lane+1,PLAYER_Z);
-  if(!rightAhead||rightAhead.z-PLAYER_Z>165)startBlink(1,player.lane+1);
+ if(overtake.phase==="idle"&&ahead&&gap<205&&ahead.kmh<player.kmh-8&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-55,PLAYER_Z+115)){
+  overtake={phase:"changing-left",target:ahead,startedAt:runTime,originalLane:player.lane};
+  startBlink(-1,player.lane-1);return;
+ }
+ if(overtake.phase==="passing"&&overtake.target){
+  var passed=overtake.target.z<PLAYER_Z-18;
+  if(passed&&player.lane<2){
+   var rightAhead=carAhead(player.lane+1,PLAYER_Z);
+   var gapRight=rightAhead?(rightAhead.z-PLAYER_Z)*1.35:999;
+   if(gapRight>=Math.max(50,player.kmh/2)&&laneFree(player.lane+1,PLAYER_Z-55,PLAYER_Z+115,null,player.kmh)){
+    overtake.phase="changing-right";startBlink(1,player.lane+1);return;
+   }
+  }
+  if(runTime-overtake.startedAt>22&&passed)overtake.phase="return-ready";
+ }
+ if(overtake.phase==="return-ready"&&player.lane<2&&laneFree(player.lane+1,PLAYER_Z-55,PLAYER_Z+115,null,player.kmh)){
+  var ra=carAhead(player.lane+1,PLAYER_Z),rg=ra?(ra.z-PLAYER_Z)*1.35:999;
+  if(rg>=Math.max(50,player.kmh/2)){overtake.phase="changing-right";startBlink(1,player.lane+1);return}
+ }
+ if(overtake.phase==="idle"&&player.lane<2&&laneFree(player.lane+1,PLAYER_Z-55,PLAYER_Z+115)){
+  var right=carAhead(player.lane+1,PLAYER_Z),rightGap=right?(right.z-PLAYER_Z)*1.35:999;
+  if(rightGap>=Math.max(50,player.kmh/2))startBlink(1,player.lane+1);
  }}
+
 function update(dt){
  nightAmount+=(nightTarget-nightAmount)*Math.min(1,dt*0.8);
  if(paused||state==="QUIZ")return;
@@ -1147,9 +1185,11 @@ function update(dt){
  if(state==="START"||state==="RESULT"){km+=0}
  /* Polizei-Sequenz */
  if(runTime>=nextCruiseVariation){cruiseOffset=rnd(-4.5,4.5);nextCruiseVariation=runTime+rnd(7,13)}
- var cruiseBase=activeLimit===0?rnd(132,151):activeLimit-7+rnd(-3,3);
- var targetSpeed=Math.max(35,cruiseBase+cruiseOffset+Math.sin(runTime*0.11)*2.8+Math.sin(runTime*0.037)*1.8);
- if(state==="RUNNING"&&Director.phase!=="observe")targetSpeed=Math.min(targetSpeed,92);
+ var cruiseBase=activeLimit===0?130:activeLimit;
+ var weatherFactor=rainMode?0.88:1;
+ if(nightAmount>0.6)weatherFactor=Math.min(weatherFactor,0.92);
+ var targetSpeed=Math.max(35,cruiseBase*weatherFactor+Math.max(-2,Math.min(2,cruiseOffset*0.18))+Math.sin(runTime*0.09)*1.1);
+ if(state==="RUNNING"&&Director.phase!=="observe")targetSpeed=Math.min(targetSpeed,activeLimit>0?activeLimit:130);
  if(state==="POLICE"&&seq){seq.t+=simDt;
   police.z=Math.min(6,police.z+simDt*7);
   if(seq.type==="grob"&&seq.t>0.7&&seq.t<1.7){shake=Math.max(shake,2);flashRed=Math.max(flashRed,0.22)}
@@ -1160,7 +1200,18 @@ function update(dt){
  if(state==="START")targetSpeed=112;
  /* Blinker & Spurwechsel */
  if(player.blinkTimer>0){player.blinkTimer-=simDt;
-  if(player.blinkTimer<=0){if(laneFree(player.pendingLane,PLAYER_Z-48,PLAYER_Z+48,null,player.kmh)){player.lane=player.pendingLane;player.targetX=LANE_X[player.lane];player.settle=1.2}else{toast("↔️ Spurwechsel abgebrochen – Sicherheitsabstand nicht ausreichend","bad")}player.blinkDir=0}}
+  if(player.blinkTimer<=0){
+  if(laneFree(player.pendingLane,PLAYER_Z-55,PLAYER_Z+55,null,player.kmh)){
+   player.lane=player.pendingLane;player.targetX=LANE_X[player.lane];player.settle=0.8;
+   if(overtake.phase==="changing-left")overtake.phase="passing";
+   else if(overtake.phase==="changing-right"){overtake.phase="idle";overtake.target=null}
+  }else{
+   if(overtake.phase==="changing-left"){overtake.phase="idle";overtake.target=null}
+   else if(overtake.phase==="changing-right")overtake.phase="return-ready";
+   toast("↔️ Spurwechsel vorsichtshalber verschoben – Lücke nicht ausreichend","bad")
+  }
+  player.blinkDir=0
+ }}
  else if(state!=="POLICE"){thinkTimer-=simDt;if(thinkTimer<=0){thinkTimer=0.6;playerThink()}}
  if(player.settle>0)player.settle-=simDt;
  player.x+=(player.targetX-player.x)*(1-Math.exp(-simDt*2.1));
@@ -1168,7 +1219,7 @@ function update(dt){
  var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
  if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=Math.max(50,player.kmh/2)+Math.max(0,player.kmh-ahead.kmh)*1.25;if(rainMode)soll*=1.6;
   if(gapM<soll+30){var followSpeed=Math.max(0,ahead.kmh+Math.max(0,gapM-soll)*0.32);targetSpeed=Math.min(targetSpeed,followSpeed);player.braking=gapM<soll+5}}
- var rate=player.kmh<targetSpeed?14:26;
+ var rate=player.kmh<targetSpeed?7.5:11;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-simDt);
  /* Kein periodischer Brems-Sound bei normaler Abstandsregelung: das Fahrzeug bremst akustisch nicht bei jedem Nachregeln. */
