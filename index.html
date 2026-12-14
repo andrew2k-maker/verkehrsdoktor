@@ -342,7 +342,7 @@ button,a{touch-action:manipulation}
 </div></div>
 <div class="overlay" id="quizOverlay" role="dialog" aria-modal="true" aria-labelledby="quizTitle"><div class="card">
 <div class="kicker" id="quizKicker">Entscheidung</div>
-<h2 id="quizTitle"></h2><p id="quizQuestion"></p>
+<p id="quizSituation" class="note" style="margin:0 0 8px;color:#ffd36b"></p><h2 id="quizTitle"></h2><p id="quizQuestion"></p>
 <div class="options" id="quizOptions"></div>
 </div></div>
 <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true"><div class="card" id="resultCard"></div></div>
@@ -455,7 +455,8 @@ var SCENARIOS=[
 {id:"s21",modul:6,titel:"Handy am Steuer",frage:"Nur kurz eine Nachricht lesen – bei 120 auf gerader Strecke. Erlaubt?",optionen:["Ja, unter 3 Sekunden ist okay","Nein, absolut verboten","Ja, wenn die Straße leer ist"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 23 Abs. 1a StVO",erklaerung:"Jede Nutzung des Handys in der Hand ist verboten – 100 € und ein Punkt, im Spiel: Führerschein weg.",bussgeld:"100 €",punkte:1},
 {id:"s22",modul:6,titel:"Auffahren",frage:"Du fährst über den Beschleunigungsstreifen auf die Autobahn auf. Wer hat Vorfahrt?",optionen:["Du, weil du von rechts kommst","Der fließende Verkehr auf der Autobahn","Wer zuerst blinkt"],richtig:1,schwere:["grob","ok","klein"],stvo:"§ 18 Abs. 3 StVO",erklaerung:"Auffahrende müssen dem durchgehenden Verkehr Vorfahrt gewähren – beschleunigen, Lücke suchen, einfädeln.",bussgeld:"ca. 75 €",punkte:1},
 {id:"s23",modul:6,titel:"Ausfahrt verpasst",frage:"Deine Ausfahrt ist gerade vorbei. Was machst du?",optionen:["Auf dem Standstreifen rückwärts zurück","Weiterfahren bis zur nächsten Ausfahrt","Auf der Fahrbahn anhalten und wenden"],richtig:1,schwere:["grob","ok","grob"],stvo:"§ 18 Abs. 7 und 10 StVO",erklaerung:"Rückwärtsfahren und Wenden auf der Autobahn sind lebensgefährlich und strikt verboten.",bussgeld:"ab 200 €",punkte:2},
-{id:"s24",modul:6,titel:"Panne auf dem Standstreifen",frage:"Panne! Du stehst auf dem Standstreifen. Was ist jetzt richtig?",optionen:["Im Auto sitzen bleiben und warten","Warnblinker, Warnweste, Warndreieck, hinter die Leitplanke","Auf der Fahrbahn um Hilfe winken"],richtig:1,schwere:["klein","ok","grob"],stvo:"§ 15 StVO",erklaerung:"Absichern und raus aus der Gefahrenzone: Warnblinker, Weste, Dreieck in ca. 150 m, dann hinter die Leitplanke.",bussgeld:"ca. 30 €",punkte:0}];
+{id:"s24",modul:6,titel:"Motorqualm auf der Autobahn",situation:"🚨 Aus dem Motorraum steigt plötzlich Qualm auf. Du bist auf der Autobahn unterwegs.",frage:"Was ist jetzt die richtige erste Reaktion?",optionen:["Warnblinker einschalten, Tempo vorsichtig reduzieren und an einer möglichst sicheren Stelle anhalten","Sofort stark bremsen und mitten auf der Fahrbahn stehen bleiben","Weiterfahren, bis der Motor von allein ausgeht"],richtig:0,schwere:["ok","grob","grob"],stvo:"§ 1 und § 15 StVO",erklaerung:"Bei einer akuten Panne warnst du den nachfolgenden Verkehr, verringerst vorsichtig das Tempo und hältst möglichst sicher außerhalb der Fahrspur an.",bussgeld:"–",punkte:0},
+{id:"s25",modul:6,titel:"Panne richtig absichern",situation:"✅ Du hast sicher auf dem Standstreifen angehalten und den Motor abgestellt. Der Verkehr rauscht dicht an dir vorbei.",frage:"Wie sicherst du die Pannenstelle jetzt richtig ab?",optionen:["Warnweste anziehen, auf der verkehrsabgewandten Seite aussteigen, hinter die Leitplanke gehen und das Warndreieck mit sicherem Abstand aufstellen","Direkt hinter dem Auto stehen bleiben und auf den Pannendienst warten","Auf der Fahrbahn entlanglaufen und andere Fahrer heranwinken"],richtig:0,schwere:["ok","grob","grob"],stvo:"§ 15 StVO",erklaerung:"Eigenschutz geht vor: Warnblinker, Warnweste, Fahrzeug möglichst verkehrsabgewandt verlassen und hinter der Schutzplanke warten. Das Warndreieck wird nur aufgestellt, wenn das gefahrlos möglich ist – auf Autobahnen mit großem Abstand.",bussgeld:"–",punkte:0}];
 </script>
 <script>
 /* ================= Engine ================= */
@@ -525,7 +526,7 @@ function speedFor(typ,lane){
  if(typ==="van")return lane===2?rnd(95,120):rnd(120,145);
  if(typ==="caddy")return lane===2?rnd(100,125):lane===1?rnd(135,160):rnd(175,200);
  return lane===2?rnd(100,130):lane===1?rnd(130,165):rnd(180,225)}
-function laneFree(lane,zMin,zMax,ignore){for(var i=0;i<cars.length;i++){var c=cars[i];if(c!==ignore&&c.lane===lane&&c.z>zMin&&c.z<zMax)return false}return true}
+function laneFree(lane,zMin,zMax,ignore,speed){var ownSpeed=typeof speed==="number"?speed:(typeof player!=="undefined"?player.kmh:120);for(var i=0;i<cars.length;i++){var c=cars[i];if(c===ignore||c.lane!==lane)continue;var dz=c.z-(typeof zMin==="number"&&typeof zMax==="number"?(zMin+zMax)/2:0);var minGap=52+Math.max(0,c.kmh-ownSpeed)*0.55;if(Math.abs(dz)<minGap)return false}return true}
 function spawnCar(zOverride){var lane=Math.random()<0.36?2:Math.random()<0.62?1:0;
  var z=zOverride||rnd(280,430);
  if(!laneFree(lane,z-45,z+45)){var alt=[2,1,0].filter(function(l){return laneFree(l,z-45,z+45)});if(!alt.length)return;lane=alt[0]}
@@ -576,7 +577,7 @@ function learningSummaryHtml(){
 
 /* ---------- Spielablauf ---------- */
 function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});
- var q=[],last=null;while(q.length<5){var sh=shuffle(pool);for(var i=0;i<sh.length&&q.length<5;i++){if(sh[i]===last)continue;q.push(sh[i]);last=sh[i]}}return q}
+ var q=[],last=null;while(q.length<5){var sh=shuffle(pool.filter(function(s){return s.id!=="s25"}));for(var i=0;i<sh.length&&q.length<5;i++){var item=sh[i];if(item===last)continue;if(item.id==="s24"&&q.length>3)continue;q.push(item);last=item;if(item.id==="s24"&&q.length<5){var follow=SCENARIOS.filter(function(s){return s.id==="s25"})[0];q.push(follow);last=follow}}}return q}
 function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;activeLimit=mod.limit;speedZoneIndex=0;
  $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=activeLimit;
  $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
@@ -592,7 +593,7 @@ function toast(msg,cls){var t=$("toast");t.textContent=msg;t.className="toast sh
  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
 function openQuiz(){state="QUIZ";currentScenario=queue[decisionsDone];var s=currentScenario;
  $("quizKicker").textContent="⏸ Entscheidung "+(decisionsDone+1)+" von 5 · "+s.stvo;
- $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
+ $("quizSituation").textContent=s.situation||"Beobachte die Verkehrslage und entscheide."; $("quizTitle").textContent=s.titel;$("quizQuestion").textContent=s.frage;
  var box=$("quizOptions");box.innerHTML="";
  s.optionen.forEach(function(opt,i){var b=document.createElement("button");b.className="opt";
   b.innerHTML='<span class="letter">'+"ABC"[i]+'</span><span></span>';b.querySelector("span:last-child").textContent=opt;
@@ -685,28 +686,26 @@ function update(dt){
  if(state==="START")targetSpeed=112;
  /* Blinker & Spurwechsel */
  if(player.blinkTimer>0){player.blinkTimer-=simDt;
-  if(player.blinkTimer<=0){player.lane=player.pendingLane;player.targetX=LANE_X[player.lane];player.blinkDir=0;player.settle=1.2}}
+  if(player.blinkTimer<=0){if(laneFree(player.pendingLane,PLAYER_Z-48,PLAYER_Z+48,null,player.kmh)){player.lane=player.pendingLane;player.targetX=LANE_X[player.lane];player.settle=1.2}else{toast("↔️ Spurwechsel abgebrochen – Sicherheitsabstand nicht ausreichend","bad")}player.blinkDir=0}}
  else if(state!=="POLICE"){thinkTimer-=simDt;if(thinkTimer<=0){thinkTimer=0.6;playerThink()}}
  if(player.settle>0)player.settle-=simDt;
  player.x+=(player.targetX-player.x)*(1-Math.exp(-simDt*2.1));
  /* Tempo & Abstand */
  var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
- if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=player.kmh/2;
-  var brakeThreshold=soll*(wasBraking?0.98:0.72);
-  if(gapM<brakeThreshold&&player.kmh>ahead.kmh+1){targetSpeed=Math.min(targetSpeed,ahead.kmh);player.braking=true}}
+ if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=Math.max(50,player.kmh/2);if(rainMode)soll*=1.5;
+  if(gapM<soll+18&&player.kmh>ahead.kmh){var followSpeed=ahead.kmh+Math.max(0,(gapM-soll)*0.35);targetSpeed=Math.min(targetSpeed,followSpeed);player.braking=gapM<soll+8}}
  var rate=player.kmh<targetSpeed?14:26;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-simDt);
  /* Kein periodischer Brems-Sound bei normaler Abstandsregelung: das Fahrzeug bremst akustisch nicht bei jedem Nachregeln. */
  roadScroll+=player.kmh*simDt*0.28;
  /* Verkehr bewegen */
- cars.forEach(function(c){c.z+=(c.kmh-player.kmh)*simDt*0.28;
-  var a2=carAhead(c.lane,c.z);c.braking=!!(a2&&a2.z-c.z<34&&a2.kmh<c.kmh);
+ cars.forEach(function(c){var a2=carAhead(c.lane,c.z);c.braking=false;if(a2){var gapAhead=(a2.z-c.z)*1.35,desiredGap=Math.max(42,c.kmh/2);if(gapAhead<desiredGap+14&&c.kmh>a2.kmh){var safeSpeed=a2.kmh+Math.max(0,(gapAhead-desiredGap)*0.32);c.kmh=Math.max(safeSpeed,c.kmh-18*simDt);c.braking=gapAhead<desiredGap+6}}c.z+=(c.kmh-player.kmh)*simDt*0.28;
   c.think-=simDt;
-  if(c.blinkTimer>0){c.blinkTimer-=simDt;if(c.blinkTimer<=0){c.lane=c.pendingLane;c.blinkDir=0}}
+  if(c.blinkTimer>0){c.blinkTimer-=simDt;if(c.blinkTimer<=0){if(laneFree(c.pendingLane,c.z-45,c.z+45,c,c.kmh))c.lane=c.pendingLane;c.blinkDir=0}}
   else if(c.think<=0){c.think=rnd(3,8);
-   if(c.lane<2&&laneFree(c.lane+1,c.z-30,c.z+80,c)&&Math.random()<0.55){c.blinkDir=1;c.pendingLane=c.lane+1;c.blinkTimer=1}
-   else if(c.lane>0&&a2&&a2.z-c.z<60&&a2.kmh<c.kmh-5&&laneFree(c.lane-1,c.z-30,c.z+80,c)&&(c.typ==="car"||c.typ==="caddy"||c.typ==="truck")){c.blinkDir=-1;c.pendingLane=c.lane-1;c.blinkTimer=1}}
+   if(c.lane<2&&laneFree(c.lane+1,c.z-45,c.z+45,c,c.kmh)&&Math.random()<0.55){c.blinkDir=1;c.pendingLane=c.lane+1;c.blinkTimer=1}
+   else if(c.lane>0&&a2&&a2.z-c.z<60&&a2.kmh<c.kmh-5&&laneFree(c.lane-1,c.z-45,c.z+45,c,c.kmh)&&(c.typ==="car"||c.typ==="caddy"||c.typ==="truck")){c.blinkDir=-1;c.pendingLane=c.lane-1;c.blinkTimer=1}}
   c.x+=(LANE_X[c.lane]-c.x)*(1-Math.exp(-simDt*1.7))});
  cars=cars.filter(function(c){return c.z>-25&&c.z<560});
  oncoming.forEach(function(c){c.z-=(c.kmh+player.kmh)*simDt*0.28});
