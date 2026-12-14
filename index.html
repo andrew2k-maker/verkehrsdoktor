@@ -304,6 +304,12 @@ button,a{touch-action:manipulation}
  .overlay{padding-top:78px;padding-bottom:66px}
  #quizOverlay .opt{min-height:48px}
 }
+
+/* ===== Schildkrötenmodus: immer eindeutig beschriftet und erreichbar ===== */
+.controls{flex-wrap:wrap!important}
+#btnTurbo{flex:1 1 190px!important;min-width:170px!important;white-space:normal;font-size:14px!important;font-weight:850;padding:10px 12px!important}
+#btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d);color:#111;border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,178,0,.2),0 0 18px rgba(255,178,0,.25)}
+@media(max-width:640px){#btnTurbo{flex:1 1 100%!important;min-width:100%!important;min-height:44px;font-size:14px!important}}
 </style>
 </head>
 <body>
@@ -353,7 +359,7 @@ button,a{touch-action:manipulation}
 <button class="ctl" id="btnStart">▶ Start</button>
 <button class="ctl" id="btnPause">⏸ Pause</button>
 <button class="ctl" id="btnReset" title="Reset" aria-label="Reset">↺</button>
-<button class="ctl" id="btnTurbo" title="Slow-Modus" aria-label="Slow-Modus">🐢</button>
+<button class="ctl" id="btnTurbo" title="Schildkrötenmodus einschalten" aria-label="Schildkrötenmodus einschalten">🐢 Schildkrötenmodus</button>
 <button class="ctl" id="btnRain" title="Regen" aria-label="Regen">🌧️</button>
 <button class="ctl" id="btnNight" title="Nacht" aria-label="Nacht">🌙</button>
 <button class="ctl" id="btnSound" title="Ton an/aus" aria-label="Ton an/aus">🔊</button>
@@ -1143,8 +1149,8 @@ $("btnPause").addEventListener("click",function(){if(state==="RUNNING"||state===
 $("btnReset").addEventListener("click",function(){state="START";paused=false;applyModule(currentModule);resetRun();seedTraffic();
  $("quizOverlay").classList.remove("show");$("resultOverlay").classList.remove("show");$("startOverlay").classList.add("show");
  $("btnStart").textContent="▶ Start";toast("↺ Zurückgesetzt – bereit für die Testfahrt","good")});
-$("btnTurbo").addEventListener("click",function(){slowMode=!slowMode;$("btnTurbo").classList.toggle("active",slowMode);$("btnTurbo").textContent=slowMode?"▶️":"🐢";$("btnTurbo").title=slowMode?"Slow-Modus aktiv":"Slow-Modus";$("btnTurbo").setAttribute("aria-label",$("btnTurbo").title);
- toast(slowMode?"🐢 Slow-Modus – Situationen laufen ruhiger":"▶️ Standardtempo – normale Spielgeschwindigkeit","good")});
+$("btnTurbo").addEventListener("click",function(){slowMode=!slowMode;$("btnTurbo").classList.toggle("active",slowMode);$("btnTurbo").textContent=slowMode?"🐢 Schildkrötenmodus AN":"🐢 Schildkrötenmodus";$("btnTurbo").title=slowMode?"Schildkrötenmodus aktiv – Spiel läuft deutlich langsamer":"Schildkrötenmodus einschalten";$("btnTurbo").setAttribute("aria-label",$("btnTurbo").title);
+ toast(slowMode?"🐢 Schildkrötenmodus AN – Situationen laufen deutlich langsamer":"▶️ Normaltempo wieder aktiv","good")});
 $("btnRain").addEventListener("click",function(){rainMode=!rainMode;$("btnRain").classList.toggle("active",rainMode);
  toast(rainMode?"🌧️ Regen an – Abstand vergrößern!":"☀️ Regen aus","good")});
 $("btnNight").addEventListener("click",function(){var night=nightTarget<0.6;nightTarget=night?1:0.15;
