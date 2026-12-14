@@ -470,7 +470,7 @@ if(window.ResizeObserver)new ResizeObserver(function(){resize()}).observe(stage)
 var LANE_X=[-4,0,4],SHOULDER_X=7.7,PLAYER_Z=14;
 var state="START",paused=false,turbo=false,soundOn=true,demoUnlocked=false;
 var currentModule=MODULES[0],queue=[],results=[],decisionsDone=0,score=0,km=0,flens=0;
-var runTime=0,nextDecision=25,approachWarned=false,currentScenario=null,seq=null,pendingModule=null;
+var runTime=0,nextDecision=25,approachWarned=false,currentScenario=null,seq=null,pendingModule=null,activeLimit=120,nextSpeedZone=38,speedZoneIndex=0;
 var rainMode=false,nightTarget=0.15,nightAmount=0.15,shake=0,flashRed=0,roadScroll=0;
 var player={lane:2,x:4,targetX:4,kmh:0,blinkDir:0,blinkTimer:0,pendingLane:2,braking:false,settle:0};
 var police={active:false,x:4,z:4};
@@ -577,10 +577,10 @@ function learningSummaryHtml(){
 /* ---------- Spielablauf ---------- */
 function buildQueue(mod){var pool=mod.id===0?SCENARIOS.slice():SCENARIOS.filter(function(s){return s.modul===mod.id});
  var q=[],last=null;while(q.length<5){var sh=shuffle(pool);for(var i=0;i<sh.length&&q.length<5;i++){if(sh[i]===last)continue;q.push(sh[i]);last=sh[i]}}return q}
-function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;
- $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=mod.limit;
+function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.night;activeLimit=mod.limit;speedZoneIndex=0;
+ $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=activeLimit;
  $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
-function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;
+function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;activeLimit=currentModule.limit;speedZoneIndex=0;nextSpeedZone=38;$("limitSign").textContent=activeLimit;
  player.lane=2;player.x=4;player.targetX=4;player.blinkDir=0;player.blinkTimer=0;player.kmh=Math.min(90,currentModule.limit);brakeSoundCooldown=0;
  $("hudLicense").textContent="🪪 Führerschein: gültig";updateHud(true)}
 function startModule(mod){AU.init();if(AU.ctx&&AU.ctx.resume)AU.ctx.resume();applyModule(mod);queue=buildQueue(mod);resetRun();
@@ -654,24 +654,26 @@ function carAhead(lane,z){var best=null,bd=1e9;for(var i=0;i<cars.length;i++){va
 function startBlink(dir,target){if(player.blinkTimer>0)return;player.blinkDir=dir;player.pendingLane=target;player.blinkTimer=0.95}
 function playerThink(){if(state==="POLICE"||state==="GAMEOVER"||player.blinkTimer>0||player.settle>0.25)return;
  var ahead=carAhead(player.lane,PLAYER_Z),gap=ahead?ahead.z-PLAYER_Z:999;
- /* Langsameres Fahrzeug voraus: bei ausreichendem Platz aktiv links vorbeifahren. */
- if(ahead&&gap<115&&ahead.kmh<player.kmh-7&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-35,PLAYER_Z+105)){
+ /* Bei deutlich langsamerem Verkehr frühzeitig links ausscheren – nicht erst direkt am LKW. */
+ if(ahead&&gap<205&&ahead.kmh<player.kmh-5&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-55,PLAYER_Z+205)){
   startBlink(-1,player.lane-1);return}
- /* Nach abgeschlossenem Überholen wieder möglichst weit rechts einordnen. */
- if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-30,PLAYER_Z+95)){
+ /* Nach dem Überholen wieder rechts einordnen, sobald dort ausreichend Raum ist. */
+ if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-55,PLAYER_Z+175)){
   var rightAhead=carAhead(player.lane+1,PLAYER_Z);
-  if(!rightAhead||rightAhead.z-PLAYER_Z>105)startBlink(1,player.lane+1);
+  if(!rightAhead||rightAhead.z-PLAYER_Z>165)startBlink(1,player.lane+1);
  }}
 function update(dt){
  nightAmount+=(nightTarget-nightAmount)*Math.min(1,dt*0.8);
  if(paused||state==="QUIZ")return;
  var simDt=dt*(turbo?2.4:1);
  if(state==="RUNNING"){runTime+=simDt;km+=player.kmh*simDt/360*1.0;
+  if(runTime>=nextSpeedZone){var zones=[100,80,0,120];activeLimit=zones[speedZoneIndex%zones.length];speedZoneIndex++;nextSpeedZone=runTime+rnd(28,42);$("limitSign").textContent=activeLimit===0?"∞":activeLimit;toast(activeLimit===0?"🛣️ Freie Fahrt – Geschwindigkeit den Bedingungen anpassen.":"🚧 Neuer Streckenabschnitt: "+activeLimit+" km/h","good")}
   if(!approachWarned&&decisionsDone<5&&nextDecision-runTime<7){approachWarned=true;toast("👀 Vor dir entwickelt sich eine Situation …","good")}
   if(runTime>=nextDecision&&decisionsDone<5){openQuiz();return}}
  if(state==="START"||state==="RESULT"){km+=0}
  /* Polizei-Sequenz */
- var targetSpeed=Math.max(35,currentModule.limit-7+Math.sin(runTime*0.11)*3+Math.sin(runTime*0.037)*2);
+ var cruiseBase=activeLimit===0?143:activeLimit-5;
+ var targetSpeed=Math.max(35,cruiseBase+Math.sin(runTime*0.11)*2.8+Math.sin(runTime*0.037)*1.8);
  if(state==="RUNNING"&&nextDecision-runTime<6)targetSpeed=Math.min(targetSpeed,92);
  if(state==="POLICE"&&seq){seq.t+=simDt;
   police.z=Math.min(6,police.z+simDt*7);
@@ -695,7 +697,7 @@ function update(dt){
  var rate=player.kmh<targetSpeed?14:26;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
  brakeSoundCooldown=Math.max(0,brakeSoundCooldown-simDt);
- if(player.braking&&!wasBraking&&player.kmh>60&&brakeSoundCooldown<=0){AU.brake();brakeSoundCooldown=1.8}
+ /* Kein periodischer Brems-Sound bei normaler Abstandsregelung: das Fahrzeug bremst akustisch nicht bei jedem Nachregeln. */
  roadScroll+=player.kmh*simDt*0.28;
  /* Verkehr bewegen */
  cars.forEach(function(c){c.z+=(c.kmh-player.kmh)*simDt*0.28;
