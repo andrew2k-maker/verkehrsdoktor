@@ -711,7 +711,7 @@ function emitSegment(type,start,limit){
  if(type==="auffahrt")addSign(start-220,"info","↗",1);
  if(type==="abfahrt")addSign(start-300,"info","Ausfahrt 1000 m",1);
  if(type==="rastplatz")addSign(start-220,"info","P",1);
- if(limit!==lastPlannedLimit)addSign(start-70,"limit",limit,1);
+ if(limit>0&&limit!==lastPlannedLimit)addSign(start-70,"limit",limit,1);
  if(limit===0&&lastPlannedLimit!==0)addSign(start-70,"ende","",1);
  if(type==="baustelle"&&start-lastWorksiteRepeat>=800){
   addSign(start-180,"info","2,0 m",-1);lastWorksiteRepeat=start;
