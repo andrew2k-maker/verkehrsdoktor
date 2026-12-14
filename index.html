@@ -305,13 +305,15 @@ button,a{touch-action:manipulation}
  #quizOverlay .opt{min-height:48px}
 }
 
-/* ===== Finale mobile Steuerung: alle acht Symbole in genau einer Reihe ===== */
+/* ===== Steuerungsleiste: Grid erzwingt genau EINE Reihe ===== */
 .controls{
-  display:flex!important;
-  flex-direction:row!important;
-  flex-wrap:nowrap!important;
+  display:grid!important;
+  grid-template-columns:repeat(8,36px)!important;
+  grid-template-rows:36px!important;
+  grid-auto-flow:column!important;
+  grid-auto-columns:36px!important;
   align-items:center!important;
-  justify-content:flex-start!important;
+  justify-content:start!important;
   gap:4px!important;
   width:100%!important;
   max-width:100%!important;
@@ -325,25 +327,18 @@ button,a{touch-action:manipulation}
 }
 .controls::-webkit-scrollbar{display:none!important}
 .controls > .ctl{
-  display:inline-flex!important;
+  display:flex!important;
   position:relative!important;
   box-sizing:border-box!important;
-  flex:0 0 36px!important;
-  width:36px!important;
-  min-width:36px!important;
-  max-width:36px!important;
-  height:36px!important;
-  min-height:36px!important;
-  max-height:36px!important;
-  padding:0!important;
-  margin:0!important;
-  align-items:center!important;
-  justify-content:center!important;
+  grid-row:1!important;
+  grid-column:auto!important;
+  width:36px!important;min-width:36px!important;max-width:36px!important;
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  padding:0!important;margin:0!important;
+  align-items:center!important;justify-content:center!important;
   border-radius:9px!important;
-  font-size:0!important;
-  line-height:1!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
+  font-size:0!important;line-height:1!important;
+  white-space:nowrap!important;overflow:hidden!important;
 }
 .controls > #btnStart::before{content:"▶";font-size:17px}
 .controls > #btnPause::before{content:"⏸";font-size:17px}
@@ -355,8 +350,8 @@ button,a{touch-action:manipulation}
 .controls > a.ctl{font-size:17px!important}
 #btnTurbo.active{background:linear-gradient(to bottom,#f1c40f,#d4ac0d)!important;color:#111!important;border-color:#ffe08a!important;box-shadow:0 0 0 2px rgba(255,178,0,.2)!important}
 @media(max-width:380px){
-  .controls{gap:3px!important}
-  .controls > .ctl{flex-basis:33px!important;width:33px!important;min-width:33px!important;max-width:33px!important;height:33px!important;min-height:33px!important;max-height:33px!important}
+ .controls{grid-template-columns:repeat(8,33px)!important;grid-template-rows:33px!important;grid-auto-columns:33px!important;gap:3px!important}
+ .controls > .ctl{width:33px!important;min-width:33px!important;max-width:33px!important;height:33px!important;min-height:33px!important;max-height:33px!important}
 }
 </style>
 </head>
