@@ -475,7 +475,7 @@ var rainMode=false,nightTarget=0.15,nightAmount=0.15,shake=0,flashRed=0,roadScro
 var player={lane:2,x:4,targetX:4,kmh:0,blinkDir:0,blinkTimer:0,pendingLane:2,braking:false,settle:0};
 var police={active:false,x:4,z:4};
 var cars=[],oncoming=[],trees=[],poles=[],signs=[],gantries=[],clouds=[],stars=[],rainDrops=[];
-var spawnTimer=0,oncomingTimer=0,thinkTimer=0,toastTimer=null,lastBlinkPhase=false;
+var spawnTimer=0,oncomingTimer=0,thinkTimer=0,toastTimer=null,lastBlinkPhase=false,brakeSoundCooldown=0;
 var particles=[],particleTimer=0;for(var _pi=0;_pi<90;_pi++)particles.push({life:0,max:1,x:0,z:0,vx:0,vz:0,size:1});
 function spawnParticle(){for(var i=0;i<particles.length;i++){var q=particles[i];if(q.life<=0){q.life=q.max=rnd(0.5,1.1);q.x=player.x+rnd(-0.85,0.85);q.z=PLAYER_Z-rnd(0.5,1.6);q.vx=rnd(-0.5,0.5);q.vz=rnd(2.5,5.5);q.size=rnd(0.5,1.15);return}}}
 var SIGN_DATA=[["Berlin",245,"Hamburg",480],["München",420,"Stuttgart",195],["Köln",60,"Frankfurt",195],["Dortmund",45,"Hannover",210],["Leipzig",120,"Dresden",280],["Rostock",325,"Erfurt",190]];
@@ -581,7 +581,7 @@ function applyModule(mod){currentModule=mod;rainMode=mod.rain;nightTarget=mod.ni
  $("hudModule").textContent=mod.name+" · "+mod.sub;$("limitSign").textContent=mod.limit;
  $("btnRain").classList.toggle("active",rainMode);$("btnNight").classList.toggle("active",nightTarget>0.6);}
 function resetRun(){score=0;km=0;flens=0;decisionsDone=0;results=[];runTime=0;nextDecision=25;approachWarned=false;seq=null;police.active=false;
- player.lane=2;player.x=4;player.targetX=4;player.blinkDir=0;player.blinkTimer=0;player.kmh=Math.min(90,currentModule.limit);
+ player.lane=2;player.x=4;player.targetX=4;player.blinkDir=0;player.blinkTimer=0;player.kmh=Math.min(90,currentModule.limit);brakeSoundCooldown=0;
  $("hudLicense").textContent="🪪 Führerschein: gültig";updateHud(true)}
 function startModule(mod){AU.init();if(AU.ctx&&AU.ctx.resume)AU.ctx.resume();applyModule(mod);queue=buildQueue(mod);resetRun();
  state="RUNNING";paused=false;$("btnPause").textContent="⏸ Pause";
@@ -652,10 +652,16 @@ function showComplete(){state="RESULT";var correct=results.filter(function(r){re
 /* ---------- Fahrlogik ---------- */
 function carAhead(lane,z){var best=null,bd=1e9;for(var i=0;i<cars.length;i++){var c=cars[i];if(c.lane===lane&&c.z>z&&c.z-z<bd){bd=c.z-z;best=c}}return best}
 function startBlink(dir,target){if(player.blinkTimer>0)return;player.blinkDir=dir;player.pendingLane=target;player.blinkTimer=0.95}
-function playerThink(){if(state==="POLICE"||state==="GAMEOVER")return;
+function playerThink(){if(state==="POLICE"||state==="GAMEOVER"||player.blinkTimer>0||player.settle>0.25)return;
  var ahead=carAhead(player.lane,PLAYER_Z),gap=ahead?ahead.z-PLAYER_Z:999;
- if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-25,PLAYER_Z+85)&&gap>55){startBlink(1,player.lane+1);return}
- if(ahead&&gap<70&&ahead.kmh<player.kmh-4&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-30,PLAYER_Z+80)){startBlink(-1,player.lane-1)}}
+ /* Langsameres Fahrzeug voraus: bei ausreichendem Platz aktiv links vorbeifahren. */
+ if(ahead&&gap<115&&ahead.kmh<player.kmh-7&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-35,PLAYER_Z+105)){
+  startBlink(-1,player.lane-1);return}
+ /* Nach abgeschlossenem Überholen wieder möglichst weit rechts einordnen. */
+ if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-30,PLAYER_Z+95)){
+  var rightAhead=carAhead(player.lane+1,PLAYER_Z);
+  if(!rightAhead||rightAhead.z-PLAYER_Z>105)startBlink(1,player.lane+1);
+ }}
 function update(dt){
  nightAmount+=(nightTarget-nightAmount)*Math.min(1,dt*0.8);
  if(paused||state==="QUIZ")return;
@@ -665,7 +671,7 @@ function update(dt){
   if(runTime>=nextDecision&&decisionsDone<5){openQuiz();return}}
  if(state==="START"||state==="RESULT"){km+=0}
  /* Polizei-Sequenz */
- var targetSpeed=currentModule.limit;
+ var targetSpeed=Math.max(35,currentModule.limit-7+Math.sin(runTime*0.11)*3+Math.sin(runTime*0.037)*2);
  if(state==="RUNNING"&&nextDecision-runTime<6)targetSpeed=Math.min(targetSpeed,92);
  if(state==="POLICE"&&seq){seq.t+=simDt;
   police.z=Math.min(6,police.z+simDt*7);
@@ -684,10 +690,12 @@ function update(dt){
  /* Tempo & Abstand */
  var ahead=carAhead(player.lane,PLAYER_Z),wasBraking=player.braking;player.braking=false;
  if(ahead&&state!=="POLICE"){var gapM=(ahead.z-PLAYER_Z)*1.35,soll=player.kmh/2;
-  if(gapM<soll*0.75&&player.kmh>ahead.kmh){targetSpeed=Math.min(targetSpeed,ahead.kmh);player.braking=true}}
+  var brakeThreshold=soll*(player.braking?0.98:0.72);
+  if(gapM<brakeThreshold&&player.kmh>ahead.kmh+1){targetSpeed=Math.min(targetSpeed,ahead.kmh);player.braking=true}}
  var rate=player.kmh<targetSpeed?14:26;
  player.kmh+=Math.max(-rate*simDt,Math.min(rate*simDt,targetSpeed-player.kmh));
- if(player.braking&&!wasBraking&&player.kmh>60)AU.brake();
+ brakeSoundCooldown=Math.max(0,brakeSoundCooldown-simDt);
+ if(player.braking&&!wasBraking&&player.kmh>60&&brakeSoundCooldown<=0){AU.brake();brakeSoundCooldown=1.8}
  roadScroll+=player.kmh*simDt*0.28;
  /* Verkehr bewegen */
  cars.forEach(function(c){c.z+=(c.kmh-player.kmh)*simDt*0.28;
