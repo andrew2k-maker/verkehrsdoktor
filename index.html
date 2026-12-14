@@ -655,10 +655,10 @@ function startBlink(dir,target){if(player.blinkTimer>0)return;player.blinkDir=di
 function playerThink(){if(state==="POLICE"||state==="GAMEOVER"||player.blinkTimer>0||player.settle>0.25)return;
  var ahead=carAhead(player.lane,PLAYER_Z),gap=ahead?ahead.z-PLAYER_Z:999;
  /* Bei deutlich langsamerem Verkehr frühzeitig links ausscheren – nicht erst direkt am LKW. */
- if(ahead&&gap<205&&ahead.kmh<player.kmh-5&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-55,PLAYER_Z+205)){
+ if(ahead&&gap<205&&ahead.kmh<player.kmh-5&&player.lane>0&&laneFree(player.lane-1,PLAYER_Z-45,PLAYER_Z+78)){
   startBlink(-1,player.lane-1);return}
  /* Nach dem Überholen wieder rechts einordnen, sobald dort ausreichend Raum ist. */
- if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-55,PLAYER_Z+175)){
+ if(player.lane<2&&laneFree(player.lane+1,PLAYER_Z-45,PLAYER_Z+95)){
   var rightAhead=carAhead(player.lane+1,PLAYER_Z);
   if(!rightAhead||rightAhead.z-PLAYER_Z>165)startBlink(1,player.lane+1);
  }}
